@@ -54,110 +54,94 @@ export const MODELS = [
 ];
 export const modelByKey = (key) => MODELS.find((m) => m.key === key);
 
-// AIが選ぶ「場面の空気」→ 重ね層の部品と色味
+// 空気は、コードが選ぶ（はじいた向きと、くじ）。AIは、その空気が伝わるように1文を語りなおす
 const WEATHER = {
-  はれ: { fx: ['light', 'dust'] },
-  きり: { fx: ['mist'], tint: 'pale' },
-  あめ: { fx: ['rain'], tint: 'cool' },
-  ゆき: { fx: ['snow'], tint: 'pale' },
-  ゆうぐれ: { fx: ['light'], tint: 'dusk' },
-  よる: { fx: ['glow', 'dust'], tint: 'night' },
+  はれ: { fx: ['light', 'dust'], hints: ['日ざし', 'あかるい光'] },
+  きり: { fx: ['mist'], tint: 'pale', hints: ['霧', '白いもや'] },
+  あめ: { fx: ['rain'], tint: 'cool', hints: ['雨', '雨の音'] },
+  ゆき: { fx: ['snow'], tint: 'pale', hints: ['雪', '白い息'] },
+  ゆうぐれ: { fx: ['light'], tint: 'dusk', hints: ['夕日', '長い影'] },
+  よる: { fx: ['glow', 'dust'], tint: 'night', hints: ['月あかり', '夜のしずけさ'] },
 };
-// 天気が変わっても残す部品（その場面に欠かせないもの）
+// 場面にもとからある演出のうち、空気を変えても残すもの
 const KEEP_FX = ['smoke', 'ash', 'feather', 'glow', 'petals'];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-// 小さなモデルは、場面を一から書くより「語りなおす」ほうがずっと得意。
-// そこで、たねの語りを下書きとして渡し、鳥の行動と飛び方に合わせて語りなおしてもらう。
-const SYSTEM = `あなたは絵本の語り手です。鳥が出てくる物語の一場面を、やさしい日本語で語りなおします。
-
-手順:
-1. まず「空気:」として、この場面の空気を1つ選ぶ: はれ / きり / あめ / ゆき / ゆうぐれ / よる
-2. 「下書き」の文を、選んだ空気と「鳥の行動」に合うように、1文ずつ語りなおす。
-
-きまり:
-- 文の数と順番は下書きと同じ。1文は28文字まで。「〜た。」で終える。
-- 下書きのできごとと、出てくる人やものは変えない。ことばを言いかえ、空気や音や光のようすを足す。
-- 下書きをそのまま写さない。かならず少し変える。
-- 鳥の気持ち、教訓、説明は書かない。人に名前をつけない。
-
-出力の形（これだけを書く）:
-空気: …
-文: …
-文: …
-文: …`;
-
-const SHOTS = [
-  {
-    role: 'user',
-    content: `物語: 窓
-場面: 子どもがはじめて鳥に気づき、顔を上げる。
-鳥の行動: 鳴いた
-下書き:
-文: 鳥が、短く鳴いた。
-文: 子どもは、音のするほうを探した。
-文: ガラスごしに、目が合った気がした。`,
-  },
-  {
-    role: 'assistant',
-    content: `空気: きり
-文: 霧の朝、鳥がひと声だけ鳴いた。
-文: 子どもは、音のするほうへ顔を上げた。
-文: くもったガラスごしに、目が合った気がした。`,
-  },
-  {
-    role: 'user',
-    content: `物語: 国境
-場面: 鳥が壁を越える。向こう側にも、同じような家と窓と暮らしがある。
-鳥の行動: 飛んだ（力いっぱい、高く上へ、まっすぐに）
-下書き:
-文: 鳥は、壁をこえた。
-文: むこうにも、同じような屋根がならんでいた。
-文: 同じ時間に、夕食のけむりが上がっていた。`,
-  },
-  {
-    role: 'assistant',
-    content: `空気: ゆうぐれ
-文: 鳥は、力いっぱい高く飛んで、壁をこえた。
-文: むこうにも、夕日に染まる屋根がならんでいた。
-文: 同じ時間に、夕食のけむりが細く上がっていた。`,
-  },
-  {
-    role: 'user',
-    content: `物語: 駅
-場面: 朝のホームで、うつむいて電車を待つ人がいる。鳥が屋根の下に入ってくる。
-鳥の行動: 飛んだ（そっと、低く下へ、ふらふらと）
-下書き:
-文: 朝の駅は、うつむいた人でいっぱいだった。
-文: 鳥は、ホームの屋根の下に入りこんだ。
-文: だれも、気づかなかった。`,
-  },
-  {
-    role: 'assistant',
-    content: `空気: あめ
-文: 雨の朝の駅は、うつむいた人でいっぱいだった。
-文: 鳥は、ふらふらと低く飛んで、屋根の下に入りこんだ。
-文: ぬれたホームで、だれも気づかなかった。`,
-  },
-];
-
-function describeAction(action) {
-  if (action.kind === 'fly' && action.sig) {
-    const w = sigWords(action.sig);
-    return `飛んだ（${w.power}、${w.dir}、${w.wobble}）`;
+/**
+ * この場面の空気を選ぶ。語りの中の時刻（朝・夕・夜）と食いちがうものは選ばない。
+ * prev: ひとつ前の場面の空気。天気は、場面ごとにころころ変わらないほうがいい
+ */
+export function pickAir(ctx, prev) {
+  const { rail, beatIdx, action } = ctx;
+  let ok = ['はれ', 'きり', 'あめ', 'ゆき', 'ゆうぐれ'];
+  if (rail.sky === 'night') ok = ['よる', 'きり', 'あめ', 'ゆき'];
+  else {
+    // いちばん新しく語られた時刻にあわせる
+    for (let i = beatIdx; i >= 0; i--) {
+      const b = rail.beats[i];
+      const said = b.goal + Object.values(b.lines).flat().join('');
+      if (/夜|月/.test(said)) { ok = ['よる', 'きり', 'あめ', 'ゆき']; break; }
+      if (/夕/.test(said)) { ok = ['ゆうぐれ', 'きり', 'あめ']; break; }
+      if (/朝|昼/.test(said)) { ok = ['はれ', 'きり', 'あめ', 'ゆき']; break; }
+    }
   }
-  return { sing: '鳴いた', stay: 'その場にとどまった' }[action.kind] || '鳥は、もういない';
+  const all = rail.beats.map((b) => b.goal + Object.values(b.lines).flat().join('')).join('');
+  if (/春|夏|花|芽/.test(all)) ok = ok.filter((k) => k !== 'ゆき');
+  if (prev && ok.includes(prev) && Math.random() < 0.55) return prev;
+  const sig = action.kind === 'fly' ? action.sig : null;
+  const like = (sig ? (sig.dir === 'up' ? ['はれ', 'ゆうぐれ', 'よる'] : sig.dir === 'down' ? ['きり', 'あめ'] : sig.wobble > 0.45 ? ['ゆき', 'あめ'] : []) : action.kind === 'stay' ? ['ゆうぐれ', 'きり'] : [])
+    .filter((k) => ok.includes(k));
+  return like.length && Math.random() < 0.65 ? pick(like) : pick(ok);
 }
 
-/** draft: たねの語り（この場面・この行動のぶん） */
-export function buildPrompt(ctx, draft) {
-  const { rail, beatIdx, action } = ctx;
-  return [
-    `物語: ${rail.name}${rail.as !== '鳥' ? `（鳥は「${rail.as}」のたとえ）` : ''}`,
-    `場面: ${rail.beats[beatIdx].goal}`,
-    `鳥の行動: ${describeAction(action)}`,
-    '下書き:',
-    ...draft.map((l) => `文: ${l}`),
-  ].join('\n');
+const SYSTEM = `あなたは絵本の語り手です。わたされた一文を、やさしい日本語で言いかえます。
+
+きまり:
+- 「ようす」のことばを文に入れて、空気や光や音、または鳥の飛び方を、少しだけ足す。
+- もとの文の出来事と、出てくる人やものは変えない。もとの文のことばは、できるだけそのまま残す。
+- 一文だけ書く。30文字まで。文の終わりかたは、もとの文と同じにする。
+- かぎかっこ、説明、鳥の気持ちは書かない。`;
+
+const shot = (hint, draft, out) => [
+  { role: 'user', content: linePrompt(hint, draft) },
+  { role: 'assistant', content: out },
+];
+const SHOTS = [
+  ...shot('霧', '鳥が、短く鳴いた。', '霧の中で、鳥が短く鳴いた。'),
+  ...shot('夕日', 'むこうにも、同じような屋根がならんでいた。', 'むこうにも、夕日に染まった同じような屋根がならんでいた。'),
+  ...shot('高く、まっすぐに', '鳥は、壁をこえた。', '鳥は、高くまっすぐに飛んで、壁をこえた。'),
+  ...shot('雨の音', 'だれも、気づかなかった。', '雨の音の中で、だれも気づかなかった。'),
+  ...shot('低く、ふらふらと', '鳥は、ホームの屋根の下に入りこんだ。', '鳥は、低くふらふらと、ホームの屋根の下に入りこんだ。'),
+  ...shot('雪', '朝の駅。', '雪のふる、朝の駅。'),
+  ...shot('日ざし', '子どもは、音のするほうを探した。', '子どもは、日ざしの中で、音のするほうを探した。'),
+];
+
+/** 1文ぶんの頼みかた */
+export function linePrompt(hint, draft) {
+  return `ようす: ${hint}\n文: ${draft}`;
+}
+
+/** AIの返事から、文をとりだす */
+export function readLine(text) {
+  const row = cleanText(text).split('\n').map((r) => r.replace(/^\s*[-・]?\s*文\s*[0-9０-９]*\s*[:：]\s*/, '').trim()).find(Boolean);
+  return row || '';
+}
+
+/**
+ * この場面で、AIに語りなおしてもらう文をえらぶ。
+ * - はじいて入った場面: 鳥の文に、飛び方（高さとゆらぎ）を足す
+ * - もう1文に、空気を足す
+ */
+export function planLines(lines, action, air) {
+  const tasks = [];
+  const birdAt = lines.findIndex((l) => l.includes('鳥'));
+  if (action.kind === 'fly' && action.sig && birdAt >= 0) {
+    const w = sigWords(action.sig);
+    tasks.push({ at: birdAt, hint: `${w.dir.slice(0, 2)}、${w.wobble}` });
+  }
+  const rest = lines.map((_, i) => i).filter((i) => !tasks.some((t) => t.at === i));
+  if (air && rest.length) tasks.push({ at: pick(rest), hint: pick(WEATHER[air].hints) });
+  return tasks;
 }
 
 function cleanText(s) {
@@ -166,6 +150,7 @@ function cleanText(s) {
 
 // 小さなモデルが物語から外れたときの歯止め
 const BLOCK = /自殺|自死|死ね|殺|首を|飛びおり|飛び降り|血まみれ|遺体|死体/;
+const NEG = /ない|なかっ|なく|ず[、。に]|ぬ[、。]|ません/;
 const kanji = (s) => new Set(s.match(/[\u4e00-\u9fff]/g) || []);
 const sentences = (s) => (s.match(/[。！？]/g) || []).length;
 
@@ -176,41 +161,39 @@ export function checkLine(line, draft) {
   if (l.length < 6 || l.length > 34) return null;
   if (/[「」『』（）()a-zA-Z0-9０-９:：]/.test(l) || BLOCK.test(l)) return null;
   if (sentences(l) > Math.max(1, sentences(draft))) return null; // 文をつなげすぎていないか
-  // 下書きの出来事を落としていないか: 下書きの漢字の半分は残っていること
+  // 下書きの出来事を落としていないか
+  // 落としてよい漢字は、3つ以上あるときの1つまで。カタカナのことば（ホーム、ガラス…）は必ず残す
   const want = kanji(draft), have = kanji(l);
-  if (want.size) {
-    const shared = [...want].filter((k) => have.has(k)).length;
-    if (shared < Math.max(1, Math.floor(want.size / 2))) return null;
-  }
+  const shared = [...want].filter((k) => have.has(k)).length;
+  if (shared < want.size - (want.size >= 3 ? 1 : 0)) return null;
+  if ((draft.match(/[ァ-ヶー]{2,}/g) || []).some((w) => !l.includes(w))) return null;
+  // 打ち消しを足したり消したりして、意味を裏返していないか
+  if (NEG.test(l) !== NEG.test(draft)) return null;
+  // 別の出来事を足していないか: 下書きにない漢字は3つまで（空気や音や光を足すぶん）
+  if ([...have].filter((k) => !want.has(k)).length > 3) return null;
   return l;
 }
 
-/**
- * AIの返事を、たねの場面（base）に重ねる。
- * 文は1つずつ検査し、崩れた文は下書きのまま残す。だから物語の筋は必ず保たれる。
- */
-export function applyReply(text, base, ctx) {
-  const beat = ctx.rail.beats[ctx.beatIdx];
-  const got = { 文: [], 空気: [] };
-  for (const row of cleanText(text).split('\n')) {
-    const m = row.match(/^\s*[-・]?\s*(文|空気)\s*\d*\s*[:：]\s*(.+?)\s*$/);
-    if (m) got[m[1]].push(m[2]);
-  }
-  let rewritten = 0;
-  const lines = base.lines.map((draft, i) => {
-    const l = checkLine(got.文[i], draft);
-    if (l && l !== draft) rewritten++;
-    return l || draft;
-  });
+/** 語りなおした1文（i行め）を検査する。使えるなら文を、だめなら null を返す */
+export function checkRewrite(text, i, drafts) {
+  const draft = drafts[i];
+  const l = checkLine(readLine(text), draft);
+  if (!l || l === draft) return null;
+  // ほかの行の出来事をまぜこんでいないか: 自分の下書きにない漢字を、ほかの下書きから2つ以上借りていたら使わない
+  const own = kanji(draft);
+  const others = new Set(drafts.filter((_, j) => j !== i).flatMap((d) => [...kanji(d)]));
+  if ([...kanji(l)].filter((k) => !own.has(k) && others.has(k)).length >= 2) return null;
+  return l;
+}
 
-  const scene = { ...base, lines, source: 'llm', rewritten };
-  // 空気: 結末と、鳥のいない場面は、用意した演出をそのまま使う
-  const w = WEATHER[Object.keys(WEATHER).find((k) => (got.空気[0] || '').includes(k))];
-  if (w && !beat.final && beat.bird === 'perch') {
-    scene.fx = [...new Set([...w.fx, ...beat.fx.filter((k) => KEEP_FX.includes(k))])].filter((k) => FX[k]).slice(0, 3);
-    // もともと夜の絵のレールでは、色味を動かさない
-    if (w.tint && TINTS[w.tint] && ctx.rail.sky !== 'night') scene.tint = w.tint;
-  }
+/** えらんだ空気を、場面の演出と色味に反映する */
+export function applyAir(scene, air, ctx) {
+  const beat = ctx.rail.beats[ctx.beatIdx];
+  const w = WEATHER[air];
+  if (!w) return scene;
+  scene.fx = [...new Set([...w.fx, ...beat.fx.filter((k) => KEEP_FX.includes(k))])].filter((k) => FX[k]).slice(0, 3);
+  // もともと夜の絵のレールでは、色味を動かさない
+  if (w.tint && TINTS[w.tint] && ctx.rail.sky !== 'night') scene.tint = w.tint;
   return scene;
 }
 
@@ -435,7 +418,7 @@ export class Brain {
     const engine = this.engine;
     const req = {
       messages: [{ role: 'system', content: SYSTEM }, ...SHOTS, { role: 'user', content: prompt }],
-      stream: true, temperature: 0.8, top_p: 0.92, max_tokens: 140,
+      stream: true, temperature: 0.6, top_p: 0.9, max_tokens: 60,
     };
     if (/^Qwen3/.test(this.modelId)) req.extra_body = { enable_thinking: false };
     let text = '', stopped = false;
@@ -500,15 +483,27 @@ export class Brain {
    */
   async scene(ctx) {
     const base = seedScene(ctx);
-    if (!this.usesAI) return base;
+    const beat = ctx.rail.beats[ctx.beatIdx];
+    if (ctx.beatIdx === 0) this.air = null;
+    // 結末と、鳥のいない場面は、用意した語りと演出のまま
+    if (!this.usesAI || beat.final || beat.bird !== 'perch') return base;
+    const air = this.air = pickAir(ctx, this.air);
+    const scene = applyAir({ ...base, lines: [...base.lines], source: 'llm', rewritten: 0, air }, air, ctx);
     try {
-      const prompt = buildPrompt(ctx, base.lines);
-      // 下書きと同じ数の文が書けたら、そこで打ち切る
-      const done = (t) => (t.match(/^\s*文\s*\d*\s*[:：].+[。！？…]\s*$/gm) || []).length >= base.lines.length;
-      const text = this.kind === 'builtin' ? await this._chatBuiltin(prompt, done) : await this._chatWebLLM(prompt, done);
-      console.debug(`[tori-ga] AIの返事:\n${text}`);
+      const t0 = performance.now();
+      for (const task of planLines(base.lines, ctx.action, air)) {
+        if (performance.now() - t0 > 9000) break; // 鳥が飛んでいるあいだに、まにあうぶんだけ
+        const draft = base.lines[task.at];
+        const need = Math.max(1, sentences(draft));
+        const done = (t) => sentences(readLine(t)) >= need;
+        const prompt = linePrompt(task.hint, draft);
+        const text = this.kind === 'builtin' ? await this._chatBuiltin(prompt, done) : await this._chatWebLLM(prompt, done);
+        const l = checkRewrite(text, task.at, base.lines);
+        console.debug(`[tori-ga] AIの語りなおし（${task.hint}）: ${draft} → ${readLine(text)}${l ? '' : '  ※使わない'}`);
+        if (l) { scene.lines[task.at] = l; scene.rewritten++; }
+      }
       this.failures = 0;
-      return applyReply(text, base, ctx);
+      return scene;
     } catch (e) {
       console.warn('[tori-ga] 生成に失敗:', e);
       // 返事がまったく来ない、または続けて失敗したら、AIが止まったとみなす
