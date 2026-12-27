@@ -71,22 +71,24 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
  * この場面の空気を選ぶ。語りの中の時刻（朝・夕・夜）と食いちがうものは選ばない。
  * prev: ひとつ前の場面の空気。天気は、場面ごとにころころ変わらないほうがいい
  */
-export function pickAir(ctx, prev) {
+export function pickAir(ctx, prev, lines = []) {
   const { rail, beatIdx, action } = ctx;
-  let ok = ['はれ', 'きり', 'あめ', 'ゆき', 'ゆうぐれ'];
-  if (rail.sky === 'night') ok = ['よる', 'きり', 'あめ', 'ゆき'];
+  const fixed = rail.beats[beatIdx].airs || rail.airs; // レールや場面が、選べる空気をしぼっているとき
+  let ok = ['はれ', 'きり', 'あめ', 'ゆうぐれ'];
+  if (fixed) ok = [...fixed];
+  else if (rail.sky === 'night') ok = ['よる', 'きり', 'あめ'];
   else {
-    // いちばん新しく語られた時刻にあわせる
+    // いちばん新しく語られた時刻にあわせる。この場面は実際に出す文で、前の場面は goal で見る
     for (let i = beatIdx; i >= 0; i--) {
-      const b = rail.beats[i];
-      const said = b.goal + Object.values(b.lines).flat().join('');
-      if (/夜|月/.test(said)) { ok = ['よる', 'きり', 'あめ', 'ゆき']; break; }
+      const said = rail.beats[i].goal + (i === beatIdx ? lines.join('') : '');
+      if (/夜|月あかり/.test(said)) { ok = ['よる', 'きり', 'あめ']; break; }
       if (/夕/.test(said)) { ok = ['ゆうぐれ', 'きり', 'あめ']; break; }
-      if (/朝|昼/.test(said)) { ok = ['はれ', 'きり', 'あめ', 'ゆき']; break; }
+      if (/朝|昼/.test(said)) { ok = ['はれ', 'きり', 'あめ']; break; }
     }
   }
-  const all = rail.beats.map((b) => b.goal + Object.values(b.lines).flat().join('')).join('');
-  if (/春|夏|花|芽/.test(all)) ok = ok.filter((k) => k !== 'ゆき');
+  // 雪は、雪や冬の出てくるレールだけ
+  const all = rail.premise + rail.beats.map((b) => b.goal + Object.values(b.lines).flat().join('')).join('');
+  if (!fixed && /雪|冬/.test(all) && !/夏/.test(all)) ok.push('ゆき');
   if (prev && ok.includes(prev) && Math.random() < 0.55) return prev;
   const sig = action.kind === 'fly' ? action.sig : null;
   const like = (sig ? (sig.dir === 'up' ? ['はれ', 'ゆうぐれ', 'よる'] : sig.dir === 'down' ? ['きり', 'あめ'] : sig.wobble > 0.45 ? ['ゆき', 'あめ'] : []) : action.kind === 'stay' ? ['ゆうぐれ', 'きり'] : [])
@@ -487,7 +489,7 @@ export class Brain {
     if (ctx.beatIdx === 0) this.air = null;
     // 結末と、鳥のいない場面は、用意した語りと演出のまま
     if (!this.usesAI || beat.final || beat.bird !== 'perch') return base;
-    const air = this.air = pickAir(ctx, this.air);
+    const air = this.air = pickAir(ctx, this.air, base.lines);
     const scene = applyAir({ ...base, lines: [...base.lines], source: 'llm', rewritten: 0, air }, air, ctx);
     try {
       const t0 = performance.now();

@@ -381,7 +381,9 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   const b = S.rail.beats[idx], bs = birdSize();
   const cand = ctx.cands.find((c) => c.plate.id === scene.plateId) || ctx.cands[0];
   const p = { sx: cand.subject.x, sy: cand.subject.y, bx: cand.bird.x, by: cand.bird.y, heading: S.heading };
-  const html = renderFx(scene.fx || b.fx, p, b.flock);
+  // 部屋の中の絵に、雨や雪は降らせない
+  const fx = scene.fx || b.fx;
+  const html = renderFx(cand.plate.indoor ? [...new Set(fx.map((k) => (k === 'rain' || k === 'snow' ? 'dust' : k)))] : fx, p, b.flock);
 
   clearCaption();
   twig.classList.add('off');
@@ -449,7 +451,8 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
     tapWaiter = null;
     if (ep !== S.epoch) return;
     showEnding();
-  } else if (b.bird === 'gone') {
+  } else if (b.bird === 'gone' || !S.birdHere) {
+    // 鳥がいない場面は、画面にふれて先へ進む（途中で鳥が飛びさった場面も、ここで受ける）
     S.phase = 'await-tap';
     setHint('画面にふれる');
     await nextTap();
