@@ -69,7 +69,9 @@ export class Stage {
   perchPoint(view, birdSize) {
     const { W, H } = view;
     const p = view.toScreen(view.plate.perch);
-    return { x: clamp(p.x, birdSize * 0.9, W - birdSize * 0.9), y: clamp(p.y, Math.max(96, H * 0.17), H * 0.6) };
+    // 左右は、枝がまるごと見えて、どの向きにもはじける余白をとる
+    const side = Math.min(W * 0.36, Math.max(birdSize * 1.5, W * 0.2));
+    return { x: clamp(p.x, side, W - side), y: clamp(p.y, Math.max(96, H * 0.17), H * 0.6) };
   }
 
   _apply(layer, view, tint) {

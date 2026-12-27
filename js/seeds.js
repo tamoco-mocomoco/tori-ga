@@ -122,19 +122,27 @@ export function seedScene(ctx) {
   const beat = rail.beats[beatIdx];
   const fresh = cands.filter((c) => !recentPlates.includes(c.plate.id));
   const cand = pick(fresh.length ? fresh : cands);
-  const lines = beat.lines[action.kind] || beat.lines.any || beat.lines.fly || Object.values(beat.lines)[0];
+  const lines = [...(beat.lines[action.kind] || beat.lines.any || beat.lines.fly || Object.values(beat.lines)[0])];
+  const sig = action.kind === 'fly' ? action.sig : null;
+  // はじいた強さで、鳥の動きを語る1文が変わる
+  if (sig && beat.manner) {
+    const how = sig.power < 0.4 ? 'soft' : sig.power > 0.7 ? 'strong' : null;
+    if (how && beat.manner[how]) lines[beat.manner.at || 0] = beat.manner[how];
+  }
 
   let tint = beat.tint;
   // 「とどまる」と、時間が流れる
   if (action.kind === 'stay' && !beat.final && ['none', 'cool', 'pale', 'warm'].includes(tint) && Math.random() < 0.5) tint = 'dusk';
 
   const fx = [...beat.fx];
-  const extra = pick(['mist', 'dust']);
-  if (!fx.includes(extra) && Math.random() < 0.35) fx.push(extra);
+  // はじいた向きで、場面の空気が変わる: 高く飛ぶと光がさし、低く飛ぶと霧がかかる
+  const air = sig && !beat.final ? (sig.dir === 'up' ? 'light' : sig.dir === 'down' ? 'mist' : sig.wobble > 0.45 ? 'dust' : null) : null;
+  const extra = air || (Math.random() < 0.35 ? pick(['mist', 'dust']) : null);
+  if (extra && !fx.includes(extra) && !(extra === 'light' && rail.sky === 'night')) fx.push(extra);
 
   return {
     title: rail.titles[beatIdx],
-    lines: [...lines],
+    lines,
     plateId: cand.plate.id,
     tint,
     fx,

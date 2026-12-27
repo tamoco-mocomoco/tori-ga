@@ -3,8 +3,8 @@
 //   タップ                     → sing
 //   長押し                     → stay
 
-const HOLD_MS = 480;   // ここまで動かさずに押すと、長押しの輪が出はじめる
-const STAY_MS = 1500;  // ここまで押しつづけると「とどまる」
+export const HOLD_MS = 320;   // ここまで動かさずに押すと、長押しの輪がみちはじめる
+export const STAY_MS = 1050;  // ここまで押しつづけると「とどまる」（輪がみちきる）
 const MOVE_TOL = 10;   // これ以上動いたらドラッグ
 const MAX_PULL = 170;  // 鳥が指についてくる距離の上限
 
@@ -51,7 +51,7 @@ export function sigWords(sig) {
  *   onGrab()      → 鳥にふれた
  *   onHold(on)    → 長押しの輪を出す / 消す
  *   onDrag(off)   → 鳥を {x, y} だけずらす
- *   onRelease(r)  → r.kind: 'fly'(sig つき) | 'sing' | 'stay' | 'weak' | 'none'
+ *   onRelease(r)  → r.kind: 'fly'(sig つき) | 'sing' | 'stay' | 'weak' | 'none'（early: 長押しの途中ではなした）
  *   onStageTap()  → 鳥以外のところをタップした
  */
 export function attachFlick(stage, api) {
@@ -112,7 +112,8 @@ export function attachFlick(stage, api) {
     if (!st.onBird) { if (!st.moved && dt < 700 && e.type === 'pointerup') api.onStageTap(); return; }
     if (e.type === 'pointercancel') { api.onRelease({ kind: 'none' }); return; }
     if (st.holding) api.onHold(false);
-    if (!st.moved) { api.onRelease({ kind: dt < HOLD_MS ? 'sing' : 'none' }); return; }
+    // 輪がみちる前に指をはなした: 何も起きないが、「もう少し」と伝えられるように知らせる
+    if (!st.moved) { api.onRelease(dt < HOLD_MS ? { kind: 'sing' } : { kind: 'none', early: true }); return; }
 
     // 放す直前 ~100ms の動きから速さを出す
     const lastS = st.samples[st.samples.length - 1];

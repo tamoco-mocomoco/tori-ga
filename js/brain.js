@@ -14,7 +14,7 @@ const WEBLLM_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
 const PARALLEL = 10; // モデルのダウンロード並列数
 const TIMEOUT_MS = 40000; // 1場面の生成にかけてよい時間
 const FIRST_MS = 20000; // 最初の1文字が、これだけ待っても来なければ「止まった」とみなす
-const INIT_MS = 120000; // ダウンロードのあと、モデルを GPU にのせるのにかけてよい時間
+const INIT_MS = 180000; // ダウンロードのあと、モデルを GPU にのせるのにかけてよい時間
 const MAX_RECOVER = 2; // 止まったAIを、裏で立て直す回数の上限
 const LANGS = { expectedInputs: [{ type: 'text', languages: ['ja'] }], expectedOutputs: [{ type: 'text', languages: ['ja'] }] };
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -46,11 +46,11 @@ const CUSTOM_MODELS = [
 
 // f16: shader-f16 対応GPU向け / f32: 非対応GPU向けの代替
 export const MODELS = [
-  { key: 'seed', kind: 'seed', label: 'たねモード', size: 'AIなし', note: '待ち時間なしで、すぐ遊べます。語りは用意された文から選ばれます。' },
+  { key: 'seed', kind: 'seed', label: 'AIなし', size: 'すぐ遊べる', note: '用意された語りで遊びます。待ち時間はありません。' },
   { key: 'builtin', kind: 'builtin', label: 'ブラウザ内蔵AI', size: 'ダウンロード不要', note: 'ブラウザに入っているAIが、場面ごとに語りなおします。' },
-  { key: 'light', kind: 'webllm', label: 'かるい', size: '約600MB', note: 'スマホ向け。たまに言葉が崩れます。', f16: 'gemma3-1b-it-q4f16_1-MLC', f32: TINY_SWALLOW },
-  { key: 'standard', kind: 'webllm', label: 'ふつう', size: '約870MB', note: '日本語が自然。', f16: TINY_SWALLOW, f32: TINY_SWALLOW },
-  { key: 'rich', kind: 'webllm', label: 'しっかり', size: '約1.5GB', note: '形式がいちばん安定。そのぶん時間がかかります。', f16: 'gemma-2-2b-jpn-it-q4f16_1-MLC', f32: 'gemma-2-2b-jpn-it-q4f32_1-MLC' },
+  { key: 'light', kind: 'webllm', label: 'AI・かるい', size: '約600MB', note: 'スマホ向け。たまに、ことばが崩れます。', f16: 'gemma3-1b-it-q4f16_1-MLC', f32: TINY_SWALLOW },
+  { key: 'standard', kind: 'webllm', label: 'AI・ふつう', size: '約870MB', note: '日本語が自然です。', f16: TINY_SWALLOW, f32: TINY_SWALLOW },
+  { key: 'rich', kind: 'webllm', label: 'AI・しっかり', size: '約1.5GB', note: 'ことばが、いちばん崩れにくい。そのぶん、語りに時間がかかります。', f16: 'gemma-2-2b-jpn-it-q4f16_1-MLC', f32: 'gemma-2-2b-jpn-it-q4f32_1-MLC' },
 ];
 export const modelByKey = (key) => MODELS.find((m) => m.key === key);
 
@@ -231,7 +231,7 @@ export class Brain {
   }
 
   get usesAI() { return this.kind !== 'seed' && !this.resting; }
-  get label() { return this.kind !== 'seed' ? modelByKey(this.modelKey).label : 'たねモード'; }
+  get label() { return this.kind !== 'seed' ? modelByKey(this.modelKey).label : 'AIなし'; }
 
   static async gpu() {
     if (!('gpu' in navigator)) return { ok: false };
@@ -515,7 +515,7 @@ export class Brain {
       if (e?.stall || ++this.failures >= 2) this._stopped(String(e?.message || e));
       return {
         ...base,
-        note: this.resting ? 'AIが止まってしまいました。たねの語りで続けながら、立て直します。' : 'AIの語りが届かなかったので、この場面はたねで続けます。',
+        note: this.resting ? 'AIが止まってしまいました。用意された語りで続けながら、立て直します。' : 'AIの語りが届かなかったので、この場面は用意された語りで続けます。',
       };
     }
   }

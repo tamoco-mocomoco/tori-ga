@@ -3,7 +3,7 @@
 //           （この間に、AIのモデルを読みこむ。進みぐあいは画面の上の線と右上のボタンに出す）
 // 本編    : タイトル → （はじく）→ 空を飛ぶ → 場面1 … 場面5 → 結末 → タイトル
 import { Bird, ease } from './bird.js';
-import { attachFlick, fixedSig } from './flick.js';
+import { attachFlick, fixedSig, HOLD_MS, STAY_MS } from './flick.js';
 import { Stage } from './stage.js';
 import { RAILS, PROLOGUE, pickRail, railById } from './rails.js';
 import { platesFor, skyPlate, preload } from './plates.js';
@@ -24,14 +24,17 @@ const stage = new Stage(stageEl);
 const bird = new Bird($('bird'));
 const fledgling = new Bird($('bird2'));
 fledgling.show(false);
-const twig = $('twig'), trail = $('trail'), veil = $('veil'), ring = $('ring'), notes = $('notes');
+const twig = $('twig'), trail = $('trail'), veil = $('veil'), ring = $('ring'), notes = $('notes'), demoEl = $('demo');
 const caption = $('caption'), hint = $('hint'), toast = $('toast'), titleCard = $('title-card');
 
 const brain = new Brain();
 
 // phase: 'busy'（演出中）/ 'title' / 'narrating'（語りの途中）/ 'ready'（鳥を動かせる）/ 'await-tap' / 'ending'
 // 'narrating' と 'await-tap' のあいだは、画面にふれると先へ進む
-const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false };
+// epoch: タイトルへもどるたびに1つ進む（途中でやめた語りが、あとから続きを出さないように）
+// birdHere: いまの場面で、鳥がとまっているか
+const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false };
+const firstFlight = () => store.get('toriga.count', 0) === 0; // まだ、ひとつも物語を見おえていない
 
 const birdSize = () => bird.el.querySelector('.bird-inner').offsetWidth || 80;
 const beat = () => (S.rail ? S.rail.beats[S.beatIdx] : null);
@@ -50,8 +53,10 @@ let tapWaiter = null;
 const nextTap = () => new Promise((resolve) => { tapWaiter = resolve; });
 
 // ---------- 小さな表示 ----------
-function setHint(text, asTitle = false) {
+/** guide: 練習中の案内（目立たせる） */
+function setHint(text, asTitle = false, guide = false) {
   hint.classList.toggle('title', asTitle);
+  hint.classList.toggle('guide', guide);
   if (!text) { hint.classList.remove('on'); return; }
   hint.textContent = text;
   hint.classList.add('on');
@@ -67,18 +72,32 @@ function showToast(text, ms = 4600) {
 
 function clearCaption() { caption.classList.remove('on'); }
 
-async function say(lines, { hold = 1900 } = {}) {
+/** 語りを1行ずつ出す。onLine(i) は、i 行めが出た瞬間に呼ばれる。途中でタイトルへもどったら false */
+async function say(lines, { hold = 1900, onLine } = {}) {
+  const ep = S.epoch;
   caption.innerHTML = '';
   caption.classList.add('on');
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
     for (const old of caption.children) old.classList.add('old');
     const p = document.createElement('p');
-    p.textContent = line;
+    p.textContent = lines[i];
     caption.append(p);
     requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
+    if (onLine) onLine(i);
     await wait(hold, true);
+    if (ep !== S.epoch) return false;
   }
   for (const p of caption.children) p.classList.remove('old');
+  return true;
+}
+
+/** はじき方の見本: 鳥のところから、指のあとが動いて、放れる */
+function demo(on) {
+  if (on) {
+    demoEl.style.left = `${bird.x}px`;
+    demoEl.style.top = `${bird.y - birdSize() * 0.32}px`;
+  }
+  demoEl.classList.toggle('on', !!on);
 }
 
 function showDots() {
@@ -129,7 +148,10 @@ function chirp() {
 /** arrive: 鳥が画面の外から飛んできて、枝にとまる */
 async function showTitle({ arrive = false } = {}) {
   S.phase = 'busy';
-  S.rail = null; S.beatIdx = -1; S.history = []; S.recentPlates = []; S.heading = 1;
+  S.epoch++;
+  S.rail = null; S.beatIdx = -1; S.history = []; S.recentPlates = []; S.heading = 1; S.hinted = false;
+  demo(false);
+  setHint('');
   clearCaption();
   caption.classList.remove('page');
   $('skip-btn').hidden = true;
@@ -163,7 +185,10 @@ function placeTitleBird() {
 function titleHint() {
   if (S.phase !== 'title') return;
   const st = brain.status;
-  setHint(st.state === 'loading' ? `AIを準備しています${loadText(st)}\n待たずに、はじいても遊べます` : '鳥を、はじいてください', true);
+  // はじめのうちは、はじき方をことばと見本で伝える
+  const how = firstFlight() ? '\n鳥をつかんで、飛ばしたいほうへ放す' : '';
+  setHint(st.state === 'loading' ? `AIを準備しています${loadText(st)}\n待たずに、はじいても遊べます` : `鳥を、はじいてください${how}`, true);
+  demo(firstFlight() && !overlayOpen());
 }
 
 // ---------- はじめての人へ: 説明のページ → 短いお話 ----------
@@ -171,8 +196,9 @@ const pagesFor = (ai) => [
   ['これは、鳥をはじいて飛ばすだけの、', '小さなゲームです。'],
   ['鳥は、何も知りません。', 'ただ飛び、鳴き、とどまるだけ。'],
   ['けれど、鳥がそこにいたことが、', 'だれかの何かを、動かしてしまう。'],
-  ai ? ['物語を語るのは、あなたの端末の中のAI。', 'はじき方ひとつで、語りが変わります。'] : ['どの物語に入るかは、', '最初のひと振りで決まります。'],
-  ['同じ物語は、二度とあらわれません。'],
+  ['どの物語に入るかは、', '最初のひと振りで決まります。'],
+  ai ? ['語りなおすのは、あなたの端末の中のAI。', '鳥の動きに合わせて、ことばが変わります。'] : ['飛ぶか、鳴くか、とどまるか。', 'それで、語りが変わります。'],
+  ['行きつく先は同じでも、', 'そこへの道は、飛ばすたびにちがいます。'],
   ai ? ['AIの準備ができるまで、', '小さなお話をひとつ、どうぞ。'] : ['まずは、小さなお話をひとつ。'],
 ];
 
@@ -180,6 +206,7 @@ async function runIntro(ai) {
   S.phase = 'busy';
   let skipped = false;
   const skipBtn = $('skip-btn');
+  skipBtn.textContent = '説明をとばす';
   skipBtn.hidden = false;
   skipBtn.onclick = () => { skipped = true; api.onStageTap(); };
   if (stage.cur < 0) await stage.show({ plate: skyPlate(), tint: 'none', html: titleFx() });
@@ -204,12 +231,26 @@ async function runIntro(ai) {
   skipBtn.hidden = true;
   caption.classList.remove('page');
   clearCaption();
-  if (skipped) { store.set('toriga.intro', true); await showTitle(); return; }
   await startPrologue();
 }
 
+/** 短いお話（3つの操作の練習）。途中でやめて、タイトルへ行ける */
 async function startPrologue() {
   S.phase = 'busy';
+  demo(false);
+  setHint('');
+  titleCard.classList.add('off');
+  const skipBtn = $('skip-btn');
+  skipBtn.textContent = '練習をとばす';
+  skipBtn.hidden = false;
+  skipBtn.onclick = () => {
+    if (!S.rail || !S.rail.prologue || S.phase === 'busy') return;
+    store.set('toriga.intro', true);
+    S.epoch++;
+    tapWaiter = null;
+    if (skipWait) skipWait();
+    showTitle();
+  };
   S.rail = PROLOGUE; S.beatIdx = -1; S.history = []; S.recentPlates = [];
   const ctx = makeCtx(0, { kind: 'any' });
   await enterScene(0, seedScene(ctx), ctx, { kind: 'any' }, false);
@@ -220,13 +261,20 @@ async function finishPrologue(sig) {
   S.phase = 'busy';
   store.set('toriga.intro', true);
   setHint('');
+  demo(false);
+  $('skip-btn').hidden = true;
+  S.birdHere = false;
   const { W, H } = stage.size, far = Math.max(W, H) * 0.8;
   twig.classList.add('off');
   clearCaption();
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
   await bird.moveTo(bird.x + sig.ux * far, bird.y + sig.uy * far, { dur: 700, easing: ease.in });
-  say(['鳥は、飛んだ。', 'ここから先は、あなたがはじく物語。'], { hold: 1500 });
-  await wait(3600);
+  // 最後のひとことは、読みおわるまで待つ（ふれると先へ）
+  S.phase = 'narrating';
+  await say(['鳥は、飛んだ。', 'ここから先は、あなたがはじく物語。'], { hold: 2200 });
+  S.phase = 'await-tap';
+  await Promise.race([nextTap(), wait(3400)]);
+  tapWaiter = null;
   await showTitle({ arrive: true });
 }
 
@@ -246,7 +294,7 @@ function makeCtx(idx, action) {
 
 // ---------- 行動 → 次の場面 ----------
 async function startRail(sig) {
-  if (brain.status.state === 'loading') showToast('AIはまだ準備中です。この物語は、たねで語りはじめます。');
+  if (brain.status.state === 'loading') showToast('AIはまだ準備中です。この物語は、用意された語りではじめます。');
   const recent = store.get('toriga.recent', []);
   // ?rail=mado のように URL で指定すると、そのレールに入る（確認用）
   S.rail = railById(new URLSearchParams(location.search).get('rail')) || pickRail(sig, recent);
@@ -289,6 +337,7 @@ async function flight(sig, first, scenePromise) {
   S.heading = sig.heading;
   titleCard.classList.add('off');
   twig.classList.add('off');
+  demo(false);
   clearCaption();
   fledgling.show(false);
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
@@ -306,7 +355,29 @@ async function flight(sig, first, scenePromise) {
   await Promise.all([wait(first ? 3000 : 2300), scenePromise]);
 }
 
+/** 鳥が、場面からいなくなる。to: 'sky' = 飛びさる / 'subject' = 絵の主役（歯車など）のなかへ消える */
+async function leave(to) {
+  const { W, H } = stage.size, bs = birdSize();
+  const wasHere = S.birdHere;
+  S.birdHere = false;
+  bird.stop();
+  bird.setPose('fly');
+  if (to === 'subject') {
+    if (wasHere) twig.classList.add('off');
+    bird.face(S.subject.x >= bird.x ? 1 : -1);
+    await bird.moveTo(S.subject.x, S.subject.y, { dur: 1500, arc: 20, easing: ease.in });
+  } else {
+    // 枝（線）は、そのまま残る
+    const dir = S.heading < 0 ? -1 : 1;
+    bird.face(dir); bird.tilt(-16);
+    await bird.moveTo(dir > 0 ? W + bs * 1.5 : -bs * 1.5, Math.min(bird.y, H * 0.42) - H * 0.26, { dur: 1400, easing: ease.in });
+  }
+  bird.show(false);
+  bird.tilt(0);
+}
+
 async function enterScene(idx, scene, ctx, action, wasGone) {
+  const ep = S.epoch;
   const b = S.rail.beats[idx], bs = birdSize();
   const cand = ctx.cands.find((c) => c.plate.id === scene.plateId) || ctx.cands[0];
   const p = { sx: cand.subject.x, sy: cand.subject.y, bx: cand.bird.x, by: cand.bird.y, heading: S.heading };
@@ -320,20 +391,25 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   S.history.push({ title: scene.title, lines: scene.lines, memo: scene.memo, action: action.kind });
   S.recentPlates.push(cand.plate.id);
   S.perch = stage.perchPoint(view, bs);
+  S.subject = view.toScreen(view.plate.subject);
 
-  if (b.bird === 'perch') {
+  // この場面で鳥がいなくなるなら、いつ・どこへ（at = -1 は、はじめからいない）
+  const exit = b.exit ? (b.exit[action.kind] || b.exit.any || null) : b.bird === 'gone' ? { at: -1, to: 'subject' } : null;
+  const lands = !exit || exit.at >= 0;
+  const perchKind = b.perch || S.rail.perch;
+  let fledged = null;
+  if (lands) {
     bird.show(true);
     if (action.kind !== 'fly') { bird.setPose('fly'); bird.tilt(-8); }
     await bird.moveTo(S.perch.x, S.perch.y, { dur: action.kind === 'fly' ? 1300 : 900, arc: action.kind === 'fly' ? 24 : 38, easing: ease.out });
     bird.setPose('perch'); bird.tilt(0);
-    drawPerch(S.perch, b.perch || S.rail.perch);
-    if (b.extra === 'fledgling') landFledgling();
+    drawPerch(S.perch, perchKind);
+    S.birdHere = true;
+    if (b.extra === 'fledgling') fledged = landFledgling();
   } else if (!wasGone) {
-    // 鳥は、絵の奥へ飛んでいって見えなくなる
-    const t = view.toScreen(view.plate.subject);
-    bird.setPose('fly');
-    await bird.moveTo(t.x, t.y, { dur: 1500, arc: 20, easing: ease.in });
-    bird.show(false);
+    // 飛びさるときは、だれもいない枝が残る。絵の奥へ消えるときは、枝も出さない
+    if (exit.to === 'sky') drawPerch(S.perch, perchKind);
+    await leave(exit.to);
   }
 
   if (scene.note) showToast(scene.note);
@@ -344,15 +420,34 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
 
   S.phase = 'narrating';
   await wait(500);
-  await say(scene.lines);
+  if (ep !== S.epoch) return;
+  const last = scene.lines.length - 1;
+  let going = null;
+  const told = await say(scene.lines, {
+    onLine: (i) => {
+      // 語りが「飛びさった」「落ちた」と言うところで、鳥もいなくなる
+      if (exit && lands && !going && i >= Math.min(exit.at, last)) going = leave(exit.to);
+      if (fledged && i === last) fledged.then(() => { if (ep === S.epoch) flyOffFledgling(); });
+    },
+  });
+  if (!told) return;
+  if (going) await going;
+  if (ep !== S.epoch) return;
 
   if (S.rail.prologue) {
     S.phase = 'ready';
-    setHint(b.hint);
+    setHint(b.hint, false, true);
+    if (idx === S.rail.beats.length - 1) demo(true);
   } else if (b.final) {
+    // 終わりの語りは、読む時間をとる（つづけてふれても、すぐには結末へ行かない）
+    S.phase = 'busy';
+    await wait(3000);
+    if (ep !== S.epoch) return;
     S.phase = 'await-tap';
-    await Promise.race([nextTap(), wait(4200)]);
+    setHint('画面にふれると、結末へ');
+    await Promise.race([nextTap(), wait(9000)]);
     tapWaiter = null;
+    if (ep !== S.epoch) return;
     showEnding();
   } else if (b.bird === 'gone') {
     S.phase = 'await-tap';
@@ -361,7 +456,8 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
     advance({ kind: 'any' });
   } else {
     S.phase = 'ready';
-    if (!S.hinted) { setHint('はじく ・ タップ ・ 長押し'); S.hinted = true; }
+    // はじめての物語では、場面ごとに。そのあとは、物語のはじめに1回だけ
+    if (!S.hinted || firstFlight()) { setHint('鳥を　はじく ・ タップ ・ 長押し'); S.hinted = true; }
   }
 }
 
@@ -373,6 +469,15 @@ async function landFledgling() {
   await wait(900);
   await fledgling.moveTo(S.perch.x - bs * 0.72, S.perch.y + 3, { dur: 1500, arc: 26, easing: ease.out });
   fledgling.setPose('perch');
+}
+
+/** 若い鳥は、実をくわえて先に飛んでいく */
+async function flyOffFledgling() {
+  const bs = birdSize();
+  await wait(700);
+  fledgling.face(-1); fledgling.setPose('fly');
+  await fledgling.moveTo(-bs, fledgling.y - stage.size.H * 0.3, { dur: 1700, easing: ease.in });
+  fledgling.show(false);
 }
 
 // ---------- 結末 ----------
@@ -395,8 +500,12 @@ function showEnding() {
   $('ending-deed').textContent = S.rail.deed;
   $('ending-echo').textContent = S.rail.echo || 'それでも、何かが動いた。';
   clearCaption();
+  $('ending').classList.remove('quick');
   $('ending').hidden = false;
 }
+
+// 結末のカードは、ふれると残りがすぐ出る
+$('ending').addEventListener('click', (e) => { if (!e.target.closest('button')) $('ending').classList.add('quick'); });
 
 $('again-btn').addEventListener('click', () => {
   $('ending').hidden = true;
@@ -407,15 +516,17 @@ $('again-btn').addEventListener('click', () => {
 const api = {
   mode() {
     if (overlayOpen()) return 'none';
-    if (S.phase === 'title' || (S.phase === 'ready' && beat().bird === 'perch')) return 'bird';
+    if (S.phase === 'title' || (S.phase === 'ready' && S.birdHere)) return 'bird';
     if (S.phase === 'narrating' || S.phase === 'await-tap') return 'tap';
     return 'none';
   },
   birdPos: () => ({ x: bird.x, y: bird.y }),
   birdSize,
-  onGrab() { bird.stop(); bird.setPose('held'); setHint(''); },
+  onGrab() { bird.stop(); bird.setPose('held'); setHint(''); demo(false); },
+  // 長押しのあいだ、鳥のまわりの輪がみちていく。みちきると「とどまる」
   onHold(on) {
-    ring.style.transform = '';
+    ring.classList.remove('done');
+    ring.style.setProperty('--ring-ms', `${STAY_MS - HOLD_MS}ms`);
     ring.style.left = `${bird.x}px`; ring.style.top = `${bird.y}px`;
     ring.classList.toggle('on', on);
   },
@@ -426,6 +537,7 @@ const api = {
   },
   onRelease(r) {
     ring.classList.remove('on');
+    if (r.kind === 'stay') { ring.classList.add('done'); setTimeout(() => ring.classList.remove('done'), 700); }
     const title = S.phase === 'title';
     // 短いお話の最後の場面は、はじいたときだけ先へ進む（巣から飛びたつ）
     const leaving = !title && S.rail.prologue && S.beatIdx === S.rail.beats.length - 1;
@@ -435,11 +547,14 @@ const api = {
     if (r.kind === 'sing') {
       const phase = S.phase;
       bird.setPose('sing'); chirp();
-      setTimeout(() => { if (S.phase === phase) { bird.setPose('perch'); title ? titleHint() : setHint(beat().hint); } }, 900);
+      setTimeout(() => { if (S.phase === phase) { bird.setPose('perch'); if (title) titleHint(); else { setHint(beat().hint, false, true); demo(true); } } }, 900);
       return;
     }
     settle(true);
-    title ? titleHint() : leaving && setHint(beat().hint);
+    if (title) titleHint();
+    else if (r.early && !leaving) setHint('もう少し。輪がみちるまで、押しつづける', false, true);
+    else if (S.rail.prologue) { setHint(beat().hint, false, true); if (leaving) demo(true); }
+    else if (r.early || r.kind === 'weak') setHint(r.early ? 'もう少し。輪がみちるまで、押しつづける' : '鳥をつかんで、飛ばしたいほうへ放す');
   },
   onStageTap() {
     if (skipWait) { skipWait(); return; }
@@ -477,8 +592,10 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => {
     const view = stage.relayout();
     if (S.phase === 'title') { placeTitleBird(); return; }
-    if (!view || !beat() || beat().bird !== 'perch' || S.phase === 'busy') return;
+    if (!view || !beat() || S.phase === 'busy') return;
     S.perch = stage.perchPoint(view, birdSize());
+    S.subject = view.toScreen(view.plate.subject);
+    if (!S.birdHere) return;
     bird.set(S.perch.x, S.perch.y);
     drawPerch(S.perch, S.perchKind);
   }, 150);
@@ -491,7 +608,15 @@ function closeOverlays() {
 for (const el of document.querySelectorAll('#help, #ai-sheet')) {
   el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) el.hidden = true; });
 }
-$('help-btn').addEventListener('click', () => { $('help').hidden = false; });
+$('help-btn').addEventListener('click', () => {
+  $('replay-btn').hidden = S.phase !== 'title'; // 練習のお話は、タイトルからだけ選べる
+  demo(false);
+  $('help').hidden = false;
+});
+$('replay-btn').addEventListener('click', () => {
+  $('help').hidden = true;
+  if (S.phase === 'title') startPrologue();
+});
 
 // ---------- AIの読みこみと設定 ----------
 const pct = (st) => (st.progress > 0 && st.progress < 1 ? ` ${Math.round(st.progress * 100)}%` : '');
@@ -503,7 +628,7 @@ function loadText(st) {
 let wasLoading = false;
 brain.onStatus = (st) => {
   const loading = st.state === 'loading';
-  $('ai-chip-text').textContent = loading ? `AI準備中${pct(st)}` : brain.label;
+  $('ai-chip-text').textContent = loading ? `AI準備中${pct(st)}` : `語り：${brain.label}`;
   $('ai-chip').classList.toggle('ai', brain.usesAI);
   $('ai-chip').classList.toggle('loading', loading);
   const bar = $('load-bar');
@@ -515,8 +640,8 @@ brain.onStatus = (st) => {
     : st.state === 'error' ? `読みこめませんでした: ${st.message}` : '';
   if (wasLoading && st.state === 'ready') showToast(S.rail && !S.rail.prologue ? 'AIの準備ができました。次の場面から、AIが語ります。' : 'AIの準備ができました。ここからは、AIが語ります。');
   // 遊んでいる途中でAIが止まったときは、選んだ頭脳の記憶は残す（次に開いたとき、また試せるように）
-  if (st.state === 'error' && st.stalled) showToast('AIが止まってしまいました。たねモードで続けます。');
-  else if (st.state === 'error') { showToast('AIを読みこめませんでした。たねモードで続けます。'); store.set('toriga.model', 'seed'); }
+  if (st.state === 'error' && st.stalled) showToast('AIが止まってしまいました。用意された語りで続けます。');
+  else if (st.state === 'error') { showToast('AIを読みこめませんでした。用意された語りで続けます。'); store.set('toriga.model', 'seed'); }
   wasLoading = loading;
   titleHint();
 };
@@ -540,7 +665,7 @@ async function openSheet() {
       : m.kind === 'builtin' ? 'このブラウザには内蔵AIがありません。'
       : 'このブラウザでは WebGPU が使えないため、動かせません。';
     const more = m.kind === 'builtin' && ok && cap.builtin !== 'available' ? ' はじめて使うときは、ブラウザがモデルを取得します。' : '';
-    return `<label class="mode${ok ? '' : ' off'}"><input type="radio" name="model" value="${m.key}"${ok ? '' : ' disabled'}${m.key === current ? ' checked' : ''}><span><b>${m.label}<i>${m.size}</i></b><small>${why}${more}</small></span></label>`;
+    return `<label class="mode${ok ? '' : ' off'}"><input type="radio" name="model" value="${m.key}"${ok ? '' : ' disabled'}${m.key === current ? ' checked' : ''}><span><b>${m.label}<i>${m.size}</i>${m.key === cap.best ? '<em>おすすめ</em>' : ''}</b><small>${why}${more}</small></span></label>`;
   }).join('');
   $('ai-sheet').hidden = false;
 }
