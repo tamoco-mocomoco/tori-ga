@@ -87,6 +87,55 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `kodama-3` | 9303 | a quiet room in soft daylight, a tidy desk with a softly glowing screen, a small plant on the windowsill, an open notebook, a faint figure standing by the open curtains, pale cream, soft green and light blue |
 | `kodama-4` | 9404 | a faint figure at a desk at night writing a letter by hand, a softly glowing screen beside them, a small lamp, an envelope on the desk, muted indigo, cream and warm yellow |
 | `kodama-5` | 9505 | an empty room in morning light with an open door letting sunlight pour in, a desk with a quiet screen, an empty coat hook on the wall, pale cream, gold and light blue |
+| `todai-1` | 11101 | a lighthouse on a rocky cape in a night storm with its lamp dark, an iron railing around its gallery, rough sea, one tiny faint light of a boat far offshore, slanting rain, pale indigo and grey with a touch of cream |
+| `todai-2` | 11202 | close view of a lighthouse window at night in the rain, a faint figure of an old keeper inside holding a small lamp, wet glass, an iron railing outside, pale indigo, grey and warm amber |
+| `todai-3` | 11303 | view from a lighthouse gallery over a dark stormy sea at night, one small swaying boat light far away, an iron railing in the foreground, pale indigo and grey with one tiny warm light |
+| `todai-4` | 11404 | a lighthouse at night with its lamp lit, a wide soft beam of light sweeping across dark waves toward a small fishing boat, pale indigo, grey and warm yellow |
+| `todai-5` | 11505 | a calm harbor at dawn after a storm, a small fishing boat moored at a pier, a white lighthouse on the cape in the distance, pale pink, cream and light blue |
+| `hyo-1` | 12101 | a quiet room on a Sunday morning, a wooden desk by a window with a single white postcard on it, soft curtain light, pale cream, grey-blue and a touch of ochre |
+| `hyo-2` | 12202 | a quiet residential street in morning light, a faint figure walking away along the road toward a small school building in the distance, pale cream, grey-blue and soft green |
+| `hyo-3` | 12303 | a street leading to a school gate, many faint figures walking in the same direction from side streets, morning light, pale cream, grey-blue and warm ochre |
+| `hyo-4` | 12404 | inside a school gymnasium at night, long tables with two piles of white paper slips, a plain box, faint figures counting under warm lamps, pale grey-blue and warm amber |
+| `hyo-5` | 12505 | the edge of a small forest in soft morning light, a path leading into the trees, one faint figure standing at the entrance looking up, pale green, cream and light blue |
+| `watari-1` | 13101 | a bare tree on a riverbank in early spring with patches of melting snow, a faint old man in a coat standing nearby holding a notebook, pale grey, white and cold blue |
+| `watari-2` | 13202 | a low table in an old house with many worn notebooks spread open, a faint old man's hands turning a page, a window to a snowy garden, pale cream, grey and soft brown |
+| `watari-3` | 13303 | a school classroom, a large sheet of paper on the wall with a simple hand-drawn line sloping downward, a faint child standing in front of it, a chalkboard, pale cream, green-grey and white |
+| `watari-4` | 13404 | a small town community hall at dusk with lit windows, faint figures of adults gathered inside around a sheet of paper, a bare tree outside, pale blue-grey and warm amber |
+| `watari-5` | 13505 | a tree on a riverbank in spring with fresh buds, a faint old man and a child standing side by side looking up, the child holding a notebook, pale green, cream and light blue |
+| `su-1` | 14101 | a quiet roadside with scattered scraps of paper and handwritten notes lying among small twigs on the ground, soft light, pale cream, grey and faint ink blue |
+| `su-2` | 14202 | rooftops of a small town seen from above, loose pages and letters drifting in the wind over the houses, pale cream, grey-blue and faint ink blue |
+| `su-3` | 14303 | an enormous nest woven from twigs and strips of paper sitting in a big tree, tiny faint figures of people gathered below looking up, pale cream, soft brown and ink blue |
+| `su-4` | 14404 | close view of a nest woven from twigs and strips of paper, a faint old man reaching out a hand to point at one strip, pale cream, soft brown and ink blue |
+| `su-5` | 14505 | the foot of a large tree with a huge woven nest above, a faint old man sitting on the ground writing on a sheet of paper, warm evening light, pale cream, ochre and ink blue |
+| `shirabe-1` | 15101 | an empty street in a grey city with worn walls and sagging overhead wires, dust in the air, no people, pale grey, cream and a touch of ochre |
+| `shirabe-2` | 15202 | a dim basement room with a small high window letting in a shaft of light, a dusty violin case in the corner, a faint seated figure looking up, pale grey, brown and cream |
+| `shirabe-3` | 15303 | a basement room with a small window, a faint figure playing a violin in a shaft of light, dust floating, pale grey, warm brown and cream |
+| `shirabe-4` | 15404 | a narrow city street with old worn buildings, windows opening one by one, faint figures leaning out, soft light entering the street, pale grey, cream and warm ochre |
+| `shirabe-5` | 15505 | a city square in morning light, a faint violinist in the middle with faint figures of people gathered around, old buildings, overhead wires, pale cream, warm ochre and light blue |
+| `hama-1` | 16101 | a sandy beach strewn with small colorful plastic fragments along the tide line, a piece of driftwood, gentle waves, hazy sea, pale blue, sand color and tiny dots of red and blue |
+| `hama-2` | 16202 | a beach with driftwood, a faint small child crouching to pick up something from the sand near the water, small colorful fragments scattered, pale blue and sand color |
+| `hama-3` | 16303 | a beach in early morning, a faint child walking along the tide line carrying a bag, a row of filled bags at the far end, driftwood, pale blue, cream and sand color |
+| `hama-4` | 16404 | a wide beach with many faint figures bending down to pick things up from the sand, a person with a dog, a breakwater, pale blue, cream and sand color |
+| `hama-5` | 16505 | a clean white sandy beach in summer light, gentle clear waves, a piece of driftwood, a faint child holding an empty bag, pale turquoise, white and cream |
+| `kotoba-1` | 17101 | a school classroom seen from the back, a faint child sitting alone at a window seat looking out at a tree in the schoolyard, other desks blurred, pale cream, grey-blue and soft green |
+| `kotoba-2` | 17202 | a school desk by a window with an open notebook showing a simple pencil sketch, two faint children leaning over it, a tree branch outside the window, pale cream, grey-blue and soft green |
+| `kotoba-3` | 17303 | two faint children at a classroom window, one pointing a finger toward a tree outside, warm sunlight, an open notebook, pale cream, warm yellow and soft green |
+| `kotoba-4` | 17404 | a big tree in a schoolyard, two faint children sitting under it with a notebook, a few other faint children approaching, warm light, pale green, cream and ochre |
+| `kotoba-5` | 17505 | a school gate in the morning, a faint child with a schoolbag raising a hand in greeting, faint children ahead turning back, a tree by the gate, pale cream, pink and light blue |
+| `maboroshi-1` | 18101 | a dim room at night with a single softly glowing screen on a desk, a faint silhouette of a person in front of it, soft blue-white light, pale indigo, grey and cold white |
+| `maboroshi-2` | 18202 | many small softly glowing screens floating in the dusk like windows, connected by faint thin lines, soft blue-white glow, pale indigo and cold white |
+| `maboroshi-3` | 18303 | a city street at dusk, faint figures all looking down at small glowing screens in their hands, an empty sky above, overhead wires, pale grey-blue and cold white |
+| `maboroshi-4` | 18404 | a faint child walking alone on a path at the edge of a misty forest by a river, looking up and around, early morning haze, pale green-grey and cream |
+| `maboroshi-5` | 18505 | a quiet street at sunrise with overhead wires against a pale sky, a faint child standing below looking up, warm light, pale pink, cream and light blue |
 | `sky-dawn` | 5101 | a wide open sky at dawn with soft drifting clouds, nothing else, pale pink, cream and light blue |
 | `sky-day` | 5202 | a wide open daytime sky with soft drifting clouds, nothing else, pale blue and cream |
 | `sky-grey` | 5303 | a wide open overcast sky with soft grey clouds and thin haze, nothing else, pale grey, cream and a touch of ochre |
+
+### 16本にしたときの追加ぶん（todai 〜 maboroshi）のおぼえがき
+
+- 主題が欠けた・署名のような書きこみが出た絵は、seed を **+17** して作りなおした（例: `todai-2` は 11202 → 11219）。作りなおしから採った絵: `todai-3a`、`todai-4c`（もとは todai-2 の1枚）、`hyo-2b`、`su-1b`、`su-3b`、`hama-1a`・`1b`、`hama-3b`、`hama-5a`、`maboroshi-3b`。
+- `watari-3a`・`3b` は、鳥が窓の外に見えるよう、主題を変えて作りなおした（seed 13313）: inside a school classroom, a wall of large bright windows with bare tree branches visible outside, a small child seen from behind pinning a large sheet of paper with a hand-drawn line graph next to the windows, wooden desks, pale cream, soft green and light grey
+- `todai-1a`・`1b` は、生成後に灯室の光を暗く塗りなおした（場面1は「灯を消していた」ため）。
+- 外した絵: `hyo-1a`、`shirabe-2b`、`shirabe-3b`（部屋の中に窓がなく、鳥が室内に浮いて見える）、`hama-5b`（流木と布が、人のように見えるおそれ）。この場面は絵が1枚。
+- 部屋の中の絵は、鳥のとまる位置を窓ガラスのうえに置く（鳥が外にいるように見せる）。表の5列めに `in` をつけると、雨や雪を降らせない。
+
