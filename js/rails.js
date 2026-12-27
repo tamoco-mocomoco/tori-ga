@@ -588,7 +588,7 @@ export const RAILS = [
       },
       {
         goal: '夜、投票箱がひらかれ、票がかぞえられる。差は、ほんのわずか。',
-        bird: 'perch', tint: 'cool', fx: ['glow', 'dust'], flock: { n: 70, mode: 'gather', color: '#E2573C' },
+        bird: 'perch', tint: 'night', fx: ['glow', 'dust'], flock: { n: 70, mode: 'gather', color: '#E2573C' },
         lines: {
           fly: ['夜、箱がひらかれた。', '鳥たちは、机の上で二つの山になった。', '山の高さは、ほとんど同じだった。'],
           sing: ['夜、紙をめくる音だけがしていた。', '数は、何度もたしかめられた。', '差は、ひとけたになった。'],
