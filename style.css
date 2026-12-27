@@ -1,0 +1,335 @@
+:root {
+  --paper: #F4F0E8;
+  --ink: #4A4340;
+  --ink-soft: #7A706A;
+  --bird: #E2573C;
+  --bs: clamp(64px, 9vmin + 22px, 104px); /* 鳥の大きさ */
+  --serif: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* ---------- 舞台 ---------- */
+#stage {
+  position: fixed; inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: default;
+  background: var(--paper);
+}
+.layer {
+  position: absolute; inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  overflow: hidden;
+}
+.layer.on { opacity: 1; }
+.plate {
+  position: absolute; left: 0; top: 0;
+  max-width: none;
+  transform-origin: var(--ox, 50%) var(--oy, 50%);
+  animation: breathe 38s ease-in-out infinite alternate;
+  transition: filter 2.4s ease;
+  pointer-events: none;
+}
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.06); } }
+.fx {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  color-scheme: light;
+}
+/* 紙の粒と、ふちのかすみ。下絵と重ね層をひとつの絵にまとめる */
+#paper {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(244, 240, 232, .55) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .27  0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+#twig, #trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#twig { z-index: 4; transition: opacity .7s ease; }
+#twig.off { opacity: 0; }
+#twig path { fill: none; stroke: #6B5F58; stroke-linecap: round; }
+#trail { z-index: 4; }
+#trail path { fill: none; stroke: var(--bird); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; filter: blur(1.5px); }
+#trail.show path { opacity: .28; }
+#trail.fade path { opacity: 0; transition: opacity 1.6s ease; }
+
+#veil {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  background: var(--paper);
+  opacity: 0;
+  transition: opacity .9s ease;
+}
+#veil.on { opacity: .93; }
+#veil.slow { transition-duration: 1.8s; }
+
+/* ---------- 鳥 ---------- */
+.bird {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 6;
+  pointer-events: none;
+  transition: opacity .7s ease;
+  will-change: transform;
+}
+.bird.gone { opacity: 0; }
+.bird-inner {
+  position: absolute;
+  width: var(--bs);
+  left: calc(var(--bs) * -.45);
+  top: calc(var(--bs) * -.65);
+  transform: scaleX(var(--face, 1)) rotate(var(--tilt, 0deg));
+  transform-origin: 45% 81%;
+  transition: transform .25s ease;
+  filter: drop-shadow(0 3px 4px rgba(90, 50, 40, .16));
+}
+.bird-inner svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bird .wings, .bird .head, .bird .beak-low, .bird .bird-body { transform-box: view-box; }
+.bird .wings { opacity: 0; transform-origin: 36px 31px; }
+.bird .head { transform-origin: 46px 28px; transition: transform .25s ease; }
+.bird .beak-low { transform-origin: 58px 23px; transition: transform .15s ease; }
+.bird .bird-body { transform-origin: 36px 52px; }
+.bird[data-pose='perch'] .bird-body { animation: bob 2.8s ease-in-out infinite alternate; }
+.bird[data-pose='perch'] .head { animation: peek 9s ease-in-out infinite; }
+.bird[data-pose='fly'] .wings { opacity: 1; animation: flap .24s ease-in-out infinite alternate; }
+.bird[data-pose='fly'] .legs, .bird[data-pose='fly'] .wing-rest { opacity: 0; }
+.bird[data-pose='fly'] .bird-body { transform: rotate(6deg); }
+.bird[data-pose='held'] .bird-body { transform: scale(1.06, .94); }
+.bird[data-pose='held'] .wings { opacity: .9; transform: scaleY(.35); }
+.bird[data-pose='held'] .wing-rest { opacity: 0; }
+.bird[data-pose='sing'] .head { transform: rotate(-17deg); }
+.bird[data-pose='sing'] .beak-low { transform: rotate(16deg); }
+.bird[data-pose='sing'] .bird-body { animation: puff .32s ease-in-out 3 alternate; }
+@keyframes bob { from { transform: translateY(0) scale(1, 1); } to { transform: translateY(-.8px) scale(1.012, .985); } }
+@keyframes peek { 0%, 62%, 78%, 100% { transform: rotate(0); } 66%, 74% { transform: rotate(-9deg); } }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.6); } }
+@keyframes puff { from { transform: scale(1); } to { transform: scale(1.05, 1.03); } }
+
+/* 鳴き声（小さな弧が浮かんで消える） */
+#notes { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.note {
+  position: absolute; width: 14px; height: 14px; margin: -7px;
+  border: 2px solid var(--bird); border-color: var(--bird) transparent transparent transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation: note 1.3s ease-out forwards;
+}
+@keyframes note {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5) rotate(var(--r)); }
+  25% { opacity: .75; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.9) rotate(var(--r)); }
+}
+
+/* 長押しの輪 */
+#ring {
+  position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none;
+  width: calc(var(--bs) * 1.5); height: calc(var(--bs) * 1.5);
+  margin: calc(var(--bs) * -1.05) 0 0 calc(var(--bs) * -.75);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 252, 244, .0) 30%, rgba(255, 250, 238, .75) 62%, rgba(255, 250, 238, 0) 72%);
+  opacity: 0; transform: scale(.4);
+}
+#ring.on { animation: ring 1.1s ease-out forwards; }
+@keyframes ring { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 1; } }
+#ring.on { transition: transform 1.1s ease-out; transform: scale(1.25); }
+
+/* ---------- タイトル ---------- */
+#title-card {
+  position: fixed; left: 0; right: 0; top: clamp(48px, 15vh, 150px);
+  text-align: center; pointer-events: none; z-index: 10;
+  transition: opacity 1.2s ease, transform 1.6s ease;
+}
+#title-card.off { opacity: 0; transform: translateY(-14px); }
+#title-card h1 {
+  margin: 0;
+  font-weight: 500; font-size: clamp(42px, 10vw, 88px);
+  letter-spacing: .22em; text-indent: .22em;
+  color: var(--ink);
+}
+#title-card p {
+  margin: .5em 0 0;
+  font-size: clamp(14px, 2.2vw, 18px); letter-spacing: .5em; text-indent: .5em;
+  color: var(--ink-soft);
+}
+
+/* ---------- 上のボタン ---------- */
+#top {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  display: flex; gap: 8px; z-index: 12;
+}
+.chip, .icon-btn {
+  appearance: none; border: 1px solid rgba(74, 67, 64, .18);
+  background: rgba(250, 247, 241, .72);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border-radius: 999px; height: 36px; padding: 0 14px;
+  font-size: 13px; letter-spacing: .08em; color: var(--ink-soft);
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.icon-btn { width: 36px; padding: 0; justify-content: center; }
+.chip-dot { width: 7px; height: 7px; border-radius: 50%; background: #B9AFA6; }
+.chip.ai .chip-dot { background: var(--bird); }
+.chip:focus-visible, .icon-btn:focus-visible, .primary:focus-visible, .ghost:focus-visible, .close-btn:focus-visible { outline: 2px solid var(--bird); outline-offset: 2px; }
+
+/* ---------- 語り ---------- */
+#caption {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: 18vh 20px max(60px, calc(env(safe-area-inset-bottom) + 52px));
+  text-align: center; pointer-events: none;
+  background: linear-gradient(to top, rgba(244, 240, 232, .94) 0%, rgba(244, 240, 232, .8) 45%, rgba(244, 240, 232, 0) 100%);
+  opacity: 0; transition: opacity 1s ease;
+}
+#caption.on { opacity: 1; }
+#caption p {
+  margin: 0 auto; max-width: 30em;
+  font-size: clamp(15px, 1.6vw + 10px, 23px);
+  line-height: 2.05; letter-spacing: .1em;
+  /* せまい画面で折り返すとき、1文字だけ残さず、ことばの切れ目で折る */
+  text-wrap: balance; line-break: strict; word-break: auto-phrase;
+  color: var(--ink);
+  opacity: 0; filter: blur(5px); transform: translateY(5px);
+  transition: opacity 1.1s ease, filter 1.1s ease, transform 1.1s ease;
+}
+#caption p.in { opacity: 1; filter: none; transform: none; }
+#caption p.old { opacity: .5; }
+#caption .dots { letter-spacing: .5em; color: var(--ink-soft); animation: wait 1.6s ease-in-out infinite alternate; }
+@keyframes wait { from { opacity: .2; } to { opacity: .8; } }
+
+#hint {
+  position: fixed; left: 0; right: 0; z-index: 11;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  margin: 0; text-align: center; pointer-events: none;
+  font-size: 13px; letter-spacing: .22em; line-height: 2; color: var(--ink-soft); white-space: pre-line;
+  opacity: 0; transition: opacity .9s ease;
+}
+#hint.on { opacity: 1; animation: wait 2.2s ease-in-out infinite alternate; }
+#hint.title { bottom: auto; top: calc(var(--hint-y, 70vh)); font-size: 14px; }
+
+#toast {
+  position: fixed; left: 50%; top: max(60px, calc(env(safe-area-inset-top) + 52px)); z-index: 30;
+  transform: translate(-50%, -8px);
+  max-width: min(90vw, 30em);
+  padding: 10px 18px; border-radius: 14px;
+  background: rgba(74, 67, 64, .88); color: #FBF8F2;
+  font-size: 13px; letter-spacing: .06em; line-height: 1.7;
+  opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 重ねて出すカード ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  padding: 20px;
+  background: rgba(244, 240, 232, .72);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  animation: fade .5s ease;
+  overflow-y: auto;
+  -webkit-user-select: text; user-select: text;
+}
+@keyframes fade { from { opacity: 0; } }
+.card {
+  position: relative; width: min(100%, 30em);
+  padding: 30px 28px 26px;
+  background: #FBF8F2;
+  border: 1px solid rgba(74, 67, 64, .12);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(74, 67, 64, .12);
+}
+.close-btn {
+  position: absolute; top: 10px; right: 10px;
+  appearance: none; border: 0; background: none; cursor: pointer;
+  width: 40px; height: 40px; border-radius: 50%;
+  font-size: 22px; color: var(--ink-soft);
+}
+.eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .3em; color: var(--ink-soft); }
+.card h2 { margin: 0 0 18px; font-weight: 500; font-size: 24px; letter-spacing: .12em; }
+.moves { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.moves li { display: grid; grid-template-columns: 5em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
+.moves b { font-weight: 600; letter-spacing: .15em; color: var(--bird); }
+.fine { margin: 10px 0 0; font-size: 12.5px; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
+.fine a { color: inherit; }
+
+.modes { display: grid; gap: 10px; margin-bottom: 16px; }
+.mode {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
+  padding: 14px 16px; border: 1px solid rgba(74, 67, 64, .16); border-radius: 14px; cursor: pointer;
+}
+.mode:has(input:checked) { border-color: var(--bird); background: rgba(226, 87, 60, .05); }
+.mode input { margin-top: 5px; accent-color: var(--bird); }
+.mode b { display: block; font-weight: 600; letter-spacing: .1em; }
+.mode small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.primary, .ghost {
+  appearance: none; cursor: pointer;
+  height: 46px; padding: 0 24px; border-radius: 999px;
+  font-size: 15px; letter-spacing: .16em;
+}
+.primary { border: 0; background: var(--ink); color: #FBF8F2; }
+.ghost { border: 1px solid rgba(74, 67, 64, .25); background: none; color: var(--ink-soft); }
+
+/* ---------- 結末 ---------- */
+.overlay.ending { background: rgba(244, 240, 232, .9); animation-duration: 2.2s; }
+.ending-card { width: min(100%, 26em); text-align: center; padding: 20px 8px; }
+.ending-card h2 { margin: 4px 0 26px; font-weight: 500; font-size: clamp(26px, 6vw, 38px); letter-spacing: .3em; text-indent: .3em; }
+#chain { list-style: none; margin: 0 auto 28px; padding: 0; display: grid; justify-items: center; }
+#chain li {
+  position: relative; padding: 0 0 22px;
+  font-size: 15px; letter-spacing: .16em; color: var(--ink);
+  opacity: 0; animation: chain 1s ease forwards; animation-delay: calc(var(--i) * .5s + .8s);
+}
+#chain li::after {
+  content: ''; position: absolute; left: 50%; bottom: 4px; width: 1px; height: 14px;
+  background: rgba(74, 67, 64, .35);
+}
+#chain li:last-child { padding-bottom: 0; }
+#chain li:last-child::after { display: none; }
+#chain li:first-child { color: var(--bird); }
+@keyframes chain { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.deed { margin: 0; font-size: clamp(16px, 3.6vw, 19px); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .5s + 1.2s); }
+.deed + .deed { animation-delay: calc(var(--n, 6) * .5s + 2.6s); }
+.you { margin: 30px 0 0; font-size: 22px; letter-spacing: .3em; text-indent: .3em; opacity: 0; animation: chain 1.6s ease forwards; animation-delay: calc(var(--n, 6) * .5s + 4.2s); }
+.you span { display: block; margin-top: 8px; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
+.ending-card .actions { justify-content: center; margin-top: 34px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .5s + 5.4s); }
+
+@media (prefers-reduced-motion: reduce) {
+  .plate { animation: none; }
+  .bird .bird-body, .bird .head { animation: none !important; }
+  #hint.on, #caption .dots { animation: none; }
+}
+
+/* 若い鳥（「種」の結末で、となりにとまる） */
+.bird.small { z-index: 5; }
+.bird.small .bird-inner { width: calc(var(--bs) * .6); left: calc(var(--bs) * -.27); top: calc(var(--bs) * -.39); }
+
+/* ---------- AIの読みこみ ---------- */
+#load-bar {
+  position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 40;
+  background: rgba(74, 67, 64, .08);
+  opacity: 0; transition: opacity .6s ease; pointer-events: none;
+}
+#load-bar.on { opacity: 1; }
+#load-bar i { display: block; height: 100%; width: 0; background: var(--bird); transition: width .4s ease; }
+#load-bar.wait i { width: 100% !important; animation: wait 1.2s ease-in-out infinite alternate; }
+#skip-btn { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 12; }
+.chip.loading .chip-dot { background: var(--bird); animation: wait .8s ease-in-out infinite alternate; }
+.lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
+.mode.off { opacity: .45; }
+.mode b i { font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
+/* 説明のページは、語りより少し大きく、画面のまんなか寄りに出す */
+#caption.page { padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px)); }

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>tori-ga — 鳥が、トリガー。</title>
+  <meta name="description" content="鳥をひと振り、はじいて飛ばす。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。">
+  <meta name="theme-color" content="#F4F0E8">
+  <meta name="color-scheme" content="light">
+  <meta property="og:title" content="tori-ga">
+  <meta property="og:description" content="鳥が、トリガー。はじいて飛ばすと、物語がはじまる。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23F4F0E8'/%3E%3Cellipse cx='44' cy='56' rx='24' ry='16' transform='rotate(-12 44 56)' fill='%23E2573C'/%3E%3Ccircle cx='66' cy='40' r='13' fill='%23E2573C'/%3E%3Cpath d='M77 37l15 5-15 4z' fill='%23D8A24A'/%3E%3Ccircle cx='70' cy='38' r='2.4' fill='%232e2622'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <main id="stage" aria-label="鳥のいる画面。鳥をはじくと飛びます">
+    <!-- 場面は2枚を交互に使ってクロスフェードする。1枚 = 下絵 + 色味 + 重ね層 -->
+    <div class="layer" id="layer-a">
+      <img class="plate" alt="" draggable="false">
+      <iframe class="fx" sandbox="" tabindex="-1" aria-hidden="true" title="場面の重ね層"></iframe>
+    </div>
+    <div class="layer" id="layer-b">
+      <img class="plate" alt="" draggable="false">
+      <iframe class="fx" sandbox="" tabindex="-1" aria-hidden="true" title="場面の重ね層"></iframe>
+    </div>
+    <div id="paper" aria-hidden="true"></div>
+    <svg id="twig" aria-hidden="true"></svg>
+    <svg id="trail" aria-hidden="true"><path/></svg>
+    <div id="notes" aria-hidden="true"></div>
+    <div id="bird2" class="bird small gone" aria-hidden="true"></div>
+    <div id="bird" class="bird" aria-hidden="true"></div>
+    <div id="ring" aria-hidden="true"></div>
+    <div id="veil" aria-hidden="true"></div>
+  </main>
+
+  <div id="title-card">
+    <h1>tori-ga</h1>
+    <p>鳥が、トリガー。</p>
+  </div>
+
+  <div id="load-bar" aria-hidden="true"><i></i></div>
+  <button id="skip-btn" class="chip" type="button" hidden>説明をとばす</button>
+  <header id="top">
+    <button id="ai-chip" class="chip" type="button" aria-label="AIの設定"><span class="chip-dot"></span><span id="ai-chip-text">たねモード</span></button>
+    <button id="help-btn" class="icon-btn" type="button" aria-label="あそびかた">?</button>
+  </header>
+
+  <div id="caption" aria-live="polite"></div>
+  <p id="hint" aria-live="polite"></p>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- あそびかた -->
+  <section id="help" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <button class="close-btn" type="button" data-close aria-label="閉じる">×</button>
+      <p class="eyebrow">あそびかた</p>
+      <h2 id="help-title">鳥を、動かすだけ。</h2>
+      <ul class="moves">
+        <li><b>はじく</b><span>鳥をドラッグして放すと、飛ぶ。向きと強さで、物語の進み方が変わる。</span></li>
+        <li><b>タップ</b><span>鳥が鳴く。</span></li>
+        <li><b>長押し</b><span>鳥は、そこにとどまる。</span></li>
+      </ul>
+      <p class="fine">キーボードでは、矢印キーで飛ぶ、Enter で鳴く、S でとどまる。</p>
+      <p class="fine">物語には大きな流れ（レール）がいくつかあり、どれに入るかは最初のひと振りで決まります。結末は同じでも、そこへの道は飛ばすたびにちがいます。</p>
+      <p class="fine">語りは、この端末の中で動くAIが書きます（右上のボタンで切りかえ）。AIを使っても使わなくても、物語の内容はどこにも送信しません。</p>
+    </div>
+  </section>
+
+  <!-- はじめに（最初の1回だけ） -->
+  <section id="welcome" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <p class="eyebrow">はじめに</p>
+      <h2 id="welcome-title">物語を、AIに語らせますか。</h2>
+      <p class="lead">tori-ga は、鳥をはじいて飛ばすと物語がはじまるゲームです。語りは、あなたの端末の中で動くAIが、その場で書きます。物語の内容は、どこにも送信しません。</p>
+      <p class="fine" id="welcome-note"></p>
+      <div class="actions">
+        <button id="welcome-ai" class="primary" type="button">AIを読みこんで、はじめる</button>
+        <button id="welcome-seed" class="ghost" type="button">AIなしで、すぐ遊ぶ</button>
+      </div>
+      <p class="fine">あとから、右上のボタンでいつでも変えられます。</p>
+    </div>
+  </section>
+
+  <!-- AIの設定 -->
+  <section id="ai-sheet" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+      <button class="close-btn" type="button" data-close aria-label="閉じる">×</button>
+      <p class="eyebrow">語りをつくる頭脳</p>
+      <h2 id="ai-title">AIの設定</h2>
+      <div class="modes" id="model-list" role="radiogroup" aria-label="頭脳"></div>
+      <p class="fine" id="ai-status" aria-live="polite"></p>
+      <p class="fine">AIは、この端末の中だけで動きます。ダウンロードは最初の1回だけで、そのあとはブラウザに保存されたものを使います。</p>
+      <div class="actions">
+        <button id="ai-save" class="primary" type="button">これで遊ぶ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 結末 -->
+  <section id="ending" class="overlay ending" hidden>
+    <div class="ending-card" role="dialog" aria-modal="true" aria-labelledby="ending-title">
+      <p class="eyebrow" id="ending-count"></p>
+      <h2 id="ending-title"></h2>
+      <ol id="chain"></ol>
+      <p class="deed" id="ending-deed"></p>
+      <p class="deed" id="ending-echo">それでも、何かが動いた。</p>
+      <p class="you">tori-ga<span>鳥が、トリガー。その鳥は、あなただ。</span></p>
+      <div class="actions">
+        <button id="again-btn" class="primary" type="button">もういちど、飛ばす</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js?v=3"></script>
+</body>
+</html>
