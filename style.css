@@ -242,7 +242,7 @@ button, input, select { font: inherit; color: inherit; }
 #hint.on { opacity: 1; }
 /* 練習中の案内は、もうひとまわり目立たせる */
 #hint.guide { letter-spacing: .06em; padding: 7px 20px; background: rgba(251, 248, 242, .94); box-shadow: 0 0 0 1px rgba(226, 87, 60, .45), 0 6px 20px rgba(74, 67, 64, .1); }
-#hint.title { bottom: auto; top: calc(var(--hint-y, 70vh)); width: auto; max-width: none; padding: 0; border-radius: 0; background: none; font-size: 15px; letter-spacing: .2em; line-height: 2; color: var(--ink-soft); }
+#hint.title { bottom: auto; top: calc(var(--hint-y, 70vh)); width: auto; max-width: none; padding: 0; border-radius: 0; background: none; font-size: 15px; letter-spacing: .2em; line-height: 2; color: var(--ink); text-shadow: 0 0 8px rgba(251, 248, 242, .9); }
 #hint.title.on { animation: wait 2.2s ease-in-out infinite alternate; }
 
 #toast {
