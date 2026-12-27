@@ -344,6 +344,8 @@ button, input, select { font: inherit; color: inherit; }
 
 /* 若い鳥（「種」の結末で、となりにとまる） */
 .bird.small { z-index: 5; }
+/* すずめ: 同じ形の鳥を、茶色く */
+.bird.sparrow .bird-inner { filter: grayscale(.5) sepia(.45) brightness(.85) drop-shadow(0 3px 4px rgba(90, 50, 40, .16)); }
 .bird.small .bird-inner { width: calc(var(--bs) * .6); left: calc(var(--bs) * -.27); top: calc(var(--bs) * -.39); }
 
 /* ---------- AIの読みこみ ---------- */

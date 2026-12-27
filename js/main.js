@@ -128,13 +128,13 @@ function drawTrail(x0, y0, x1, y1) {
   setTimeout(() => { trail.classList.add('fade'); trail.classList.remove('show'); }, 260);
 }
 
-function chirp() {
-  const bs = birdSize(), face = S.heading < 0 ? -1 : 1;
+function chirp(who = bird, face = S.heading < 0 ? -1 : 1, scale = 1) {
+  const bs = birdSize() * scale;
   for (let i = 0; i < 3; i++) {
     const n = document.createElement('i');
     n.className = 'note';
-    n.style.left = `${bird.x + face * bs * 0.42}px`;
-    n.style.top = `${bird.y - bs * 0.48}px`;
+    n.style.left = `${who.x + face * bs * 0.42}px`;
+    n.style.top = `${who.y - bs * 0.48}px`;
     n.style.setProperty('--dx', `${face * R(18, 46)}px`);
     n.style.setProperty('--dy', `${-R(20, 52)}px`);
     n.style.setProperty('--r', `${face > 0 ? R(20, 70) : R(-70, -20)}deg`);
@@ -424,9 +424,11 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   await wait(500);
   if (ep !== S.epoch) return;
   const last = scene.lines.length - 1;
-  let going = null;
+  let going = null, sparrowed = false;
   const told = await say(scene.lines, {
     onLine: (i) => {
+      // 語りが「すずめがとまっていた」と言うところで、茶色い小さな鳥がくる
+      if (b.extra === 'sparrow' && !sparrowed && i >= Math.min(b.extraAt?.[action.kind] ?? 1, last)) { sparrowed = true; landSparrow(action.kind === 'sing'); }
       // 語りが「飛びさった」「落ちた」と言うところで、鳥もいなくなる
       if (exit && lands && !going && i >= Math.min(exit.at, last)) going = leave(exit.to);
       if (fledged && i === last) fledged.then(() => { if (ep === S.epoch) flyOffFledgling(); });
@@ -466,12 +468,31 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
 
 async function landFledgling() {
   const bs = birdSize(), { W } = stage.size;
+  $('bird2').classList.remove('sparrow');
   fledgling.face(1); fledgling.setPose('fly');
   fledgling.set(W + bs, S.perch.y - bs * 2);
   fledgling.show(true);
   await wait(900);
   await fledgling.moveTo(S.perch.x - bs * 0.72, S.perch.y + 3, { dur: 1500, arc: 26, easing: ease.out });
   fledgling.setPose('perch');
+}
+
+/** 茶色い、ふつうの鳥が、空いた枝（線）にくる。結末まで、そこにいる */
+async function landSparrow(sings) {
+  const bs = birdSize(), ep = S.epoch;
+  $('bird2').classList.add('sparrow');
+  fledgling.face(1); fledgling.setPose('fly');
+  fledgling.set(-bs, S.perch.y - bs * 1.6);
+  fledgling.show(true);
+  await fledgling.moveTo(S.perch.x, S.perch.y + 2, { dur: 1500, arc: 22, easing: ease.out });
+  if (ep !== S.epoch) return;
+  fledgling.setPose('perch');
+  if (!sings) return;
+  await wait(500);
+  if (ep !== S.epoch) return;
+  fledgling.setPose('sing'); chirp(fledgling, 1, 0.6);
+  await wait(950);
+  if (ep === S.epoch) fledgling.setPose('perch');
 }
 
 /** 若い鳥は、実をくわえて先に飛んでいく */
