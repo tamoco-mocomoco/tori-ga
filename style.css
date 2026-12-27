@@ -326,7 +326,7 @@ button, input, select { font: inherit; color: inherit; }
 #chain li:last-child::after { display: none; }
 #chain li:first-child { color: var(--bird); }
 @keyframes chain { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.deed { margin: 0; font-size: clamp(16px, 3.6vw, 19px); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 1s); }
+.deed { margin: 0; white-space: pre-line; text-wrap: balance; font-size: clamp(16px, 3.6vw, 19px); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 1s); }
 .deed + .deed { animation-delay: calc(var(--n, 6) * .36s + 2.1s); }
 .you { margin: 30px 0 0; font-size: 22px; letter-spacing: .3em; text-indent: .3em; opacity: 0; animation: chain 1.6s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 3.3s); }
 .you span { display: block; margin-top: 8px; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
