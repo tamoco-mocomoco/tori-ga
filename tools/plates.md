@@ -40,4 +40,53 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 
 ## 主題の一覧
 
-各場面の主題（英語のプロンプト）と seed は、この下に追記していきます。
+各場面の主題（英語のプロンプト）と seed です。1回の生成で2枚（a / b）を作ります。撮りなおした場面は、採用したほうを載せています。
+
+| 場面 | seed | 主題（SUBJECT） |
+|---|---|---|
+| `sudachi-1` | 9618 | a small bird nest of twigs on a high bare tree branch at dawn, empty nest, soft pink and gold sky behind, muted cream, soft pink and pale gold |
+| `sudachi-2` | 9702 | view from a treetop looking down over a misty valley at early morning, a thin path far below with one faint tiny figure walking, soft pale green, cream and washed blue |
+| `sudachi-3` | 9803 | morning mist clearing over rolling hills, a distant small town with tiny roofs far away under a wide open sunrise sky, pale gold, cream and light blue |
+| `mado-1` | 1101 | a slender bare tree in a quiet hospital courtyard, behind it a pale building wall with one softly glowing window, a faint tiny silhouette of a child sitting inside the window |
+| `mado-2` | 1202 | close view of a hospital window seen from outside through thin bare branches, inside the window a small child lifting their face and looking out, soft warm light inside, cool grey-blue outside |
+| `mado-3` | 1303 | a hospital window on a rainy day seen from outside, a small child sitting on a chair close to the glass looking out, small paper drawings taped on the window, thin branches in front, grey-blue rain washes and warm interior light |
+| `mado-4` | 1404 | an open hospital window, a small child standing at the window reaching one hand outside, white curtain moving in the breeze, warm morning sunlight, a thin branch with tiny fresh buds in front, cream, pale yellow and soft green |
+| `mado-5` | 1522 | spring, a small child seen from behind standing outside the entrance of a pale hospital building and looking up at the sky, a tree with pale pink blossoms, soft sunlight, pale pink, cream and light blue |
+| `haguruma-1` | 2118 | a wide murky river in the foreground, on the far bank a distant factory with tall chimneys and thin smoke, a dead leafless branch on the near bank, overcast sky, muted grey, ochre and dull brown |
+| `haguruma-2` | 2219 | a row of dead leafless trees along a murky river bank, a few pale dead fish floating at the water edge, empty silent landscape, fog, muted grey and dull brown, desaturated |
+| `haguruma-3` | 2303 | a large factory wall with a big drain pipe pouring discolored water into a river, chimneys with smoke above, small faint silhouettes of workers walking with bowed heads through a gate, dusk, muted grey, rust and dull violet |
+| `haguruma-4` | 2404 | inside a dim factory hall, huge interlocking gears and cogwheels standing completely still, a shaft of pale light from a high window, dust in the air, muted grey-blue and rust |
+| `haguruma-5` | 2522 | a closed silent factory with a shut gate in the distance and no smoke, in the foreground a clear river with soft blue-green water and fresh green grass returning on the bank, gentle morning light, pale blue, soft green and cream |
+| `eki-1` | 3118 | a quiet train station platform in the morning, faint silhouettes of commuters standing in a row with bowed heads looking down at their hands, a small tree at the end of the platform, white morning light, pale grey, cream and light blue |
+| `eki-2` | 3202 | a train station platform, a row of faint commuters with bowed heads, one single person among them lifting their face up toward the sky, railway tracks, white morning light, pale grey and cream with a touch of warm ochre |
+| `eki-3` | 3303 | view across railway tracks to the opposite train platform, one faint figure standing alone on the far platform, overhead wires, morning haze, pale grey-blue and cream |
+| `eki-4` | 3404 | a station footbridge stairway over railway tracks, a faint figure hurrying up the stairs toward the other side, warm sunlight breaking through, pale ochre, cream and grey-blue |
+| `eki-5` | 3505 | two faint figures walking side by side away from a train station exit into a sunlit street, seen from behind, long soft shadows, warm morning light, cream, pale orange and light blue |
+| `tane-1` | 4101 | an empty vacant lot at the edge of a town, bare soil with a few weeds, a few tiny red berries on the ground, distant pale rooftops on the horizon, wide pale sky, pale ochre, cream and grey-blue |
+| `tane-2` | 4202 | bare wet soil after rain with one tiny green sprout emerging, puddles reflecting the sky, soft rain clouds, vacant lot, pale grey-blue, ochre and a touch of fresh green |
+| `tane-3` | 4303 | a thin young sapling tree in a vacant lot with a small ring of stones around its base, a small child crouching beside it with a watering can, spring light, pale green, cream and ochre |
+| `tane-4` | 4404 | a large leafy tree casting a wide soft shadow in a small town square, a wooden bench under the tree with faint figures resting in the shade, summer light, soft green, cream and pale blue |
+| `tane-5` | 4505 | a huge old tree full of small red berries seen from below with sunlight through the leaves, faint figures gathered far below in a small square, warm late light, soft green, small red dots, cream and pale gold |
+| `tsubuyaki-1` | 6101 | a dim bedroom at night, a faint figure sitting on a bed holding a small softly glowing phone, pale blue light on the figure, an open window showing a night city, muted indigo, grey-blue and pale cyan |
+| `tsubuyaki-2` | 6202 | a night city of many apartment windows, each window softly glowing pale blue like a small screen, mist between the buildings, muted indigo and pale cyan |
+| `tsubuyaki-3` | 6303 | one single lit window in a tall dim apartment building at night, all other windows unlit, heavy swirling grey clouds gathering in the sky above it, muted indigo, grey and pale cyan |
+| `tsubuyaki-4` | 6404 | a faint lonely figure sitting curled up on the floor of a small room at night, a softly glowing phone lying on the floor beside them, pale blue light, a window behind, muted indigo and grey-blue |
+| `tsubuyaki-5` | 6505 | early grey morning, an apartment window with closed curtains and no light, a phone lying face down on the windowsill, a quiet empty city behind, pale grey, cream and washed blue |
+| `wakuchin-1` | 7101 | a silent empty city street at night with every window unlit, one single laboratory window glowing warm in a tall building, mist, muted grey-blue, indigo and a touch of warm yellow |
+| `wakuchin-2` | 7202 | a small clinic room, a faint figure lying in a bed and a faint figure in a white coat standing beside it, a small glass vial on a table catching the light, soft dawn light from a window, pale blue, cream and soft yellow |
+| `wakuchin-3` | 7303 | an abstract pale aerial view from very high above of coastlines, sea and scattered small towns, thin soft routes of light connecting the towns, like a faded old map, pale blue, cream and ochre |
+| `wakuchin-4` | 7404 | a remote mountain village in deep snow with a few small houses with warm windows, a faint figure carrying a small box walking up a path toward them, pale white, grey-blue and warm yellow |
+| `wakuchin-5` | 7505 | a town square in soft morning light, open windows, faint figures coming out of doorways and gathering together again, hopeful, cream, pale gold, soft green and light blue |
+| `kokkyo-1` | 8101 | a long concrete border wall topped with wire running across a bare winter field, two distant watchtowers, heavy pale sky, muted grey, ochre and washed blue |
+| `kokkyo-2` | 8202 | a wire fence dividing a snowy field in two, on each side one faint small figure looking up at the same sky, winter haze, pale grey, cream and washed blue |
+| `kokkyo-3` | 8303 | view over the top of a wall to a small village on the other side, small houses with warm lit windows and thin chimney smoke, dusk, muted grey-violet, ochre and warm yellow |
+| `kokkyo-4` | 8404 | a quiet winter night at a border fence, faint figures on both sides standing still, a few small campfires glowing, snow falling softly, muted indigo, grey-blue and small warm orange lights |
+| `kokkyo-5` | 8505 | morning at a concrete wall, a small child's chalk drawing on the wall, a faint child standing in front of it, thin sunlight, a small flower growing at the base of the wall, pale grey, cream, soft pink and washed blue |
+| `kodama-1` | 9101 | a quiet room at night, a desk with a softly glowing screen, a faint lonely figure sitting in front of it, a cup on the desk, a dark window, muted indigo, grey and warm pale light |
+| `kodama-2` | 9202 | close view of a desk at night, a softly glowing screen casting pale light on two faint hands and a cup of tea, a small lamp, muted indigo, cream and warm yellow |
+| `kodama-3` | 9303 | a quiet room in soft daylight, a tidy desk with a softly glowing screen, a small plant on the windowsill, an open notebook, a faint figure standing by the open curtains, pale cream, soft green and light blue |
+| `kodama-4` | 9404 | a faint figure at a desk at night writing a letter by hand, a softly glowing screen beside them, a small lamp, an envelope on the desk, muted indigo, cream and warm yellow |
+| `kodama-5` | 9505 | an empty room in morning light with an open door letting sunlight pour in, a desk with a quiet screen, an empty coat hook on the wall, pale cream, gold and light blue |
+| `sky-dawn` | 5101 | a wide open sky at dawn with soft drifting clouds, nothing else, pale pink, cream and light blue |
+| `sky-day` | 5202 | a wide open daytime sky with soft drifting clouds, nothing else, pale blue and cream |
+| `sky-grey` | 5303 | a wide open overcast sky with soft grey clouds and thin haze, nothing else, pale grey, cream and a touch of ochre |
