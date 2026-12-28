@@ -65,8 +65,8 @@ export class Stage {
   layout(plate, zoom = 1) {
     const { W, H } = this.size;
     const size = Math.max(W, H) * zoom;
-    // 横向きのときだけ、鳥のとまる位置を変える絵がある（plates.js の WIDE_PERCH）
-    const perch = (H < LOW_H && plate.perchWide) || plate.perch;
+    // 画面の形によって、鳥のとまる位置を変える絵がある（plates.js の ALT_PERCH）
+    const perch = (H < LOW_H && plate.perchLow) || (W > H && plate.perchWide) || plate.perch;
     const f = { x: plate.subject.x * 0.65 + perch.x * 0.35, y: plate.subject.y * 0.65 + perch.y * 0.35 };
     const left = clamp(W / 2 - f.x * size, W - size, 0);
     let top = clamp(H * 0.42 - f.y * size, H - size, 0);
