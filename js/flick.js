@@ -103,7 +103,8 @@ export function attachFlick(stage, api) {
     if (!s.moved && len > MOVE_TOL) {
       s.moved = true;
       clearTimers();
-      if (s.holding) { s.holding = false; api.onHold(false); }
+      // にじみがしばらく出ていたあとで動いたなら、長押しのとちゅうで指がずれた、とみなす（ゆっくりすべらせ始めた人とは分ける）
+      if (s.holding) { s.holding = false; s.wasHolding = now - s.t0 > HOLD_MS + 250; api.onHold(false); }
     }
     if (s.onBird && s.moved) {
       const eff = MAX_PULL * (1 - Math.exp(-len / MAX_PULL));
@@ -132,7 +133,8 @@ export function attachFlick(stage, api) {
     const vx = stale ? 0 : (lastS.x - ref.x) / span, vy = stale ? 0 : (lastS.y - ref.y) / span;
     const dx = st.last.x - st.start.x, dy = st.last.y - st.start.y;
     const speed = Math.hypot(vx, vy), dragLen = Math.hypot(dx, dy);
-    if (speed < 0.25 && dragLen < FLY_MIN) { api.onRelease({ kind: 'weak' }); return; }
+    // 長押しのとちゅうで指がずれただけのときは、「押しつづける」ほうの知らせにする
+    if (speed < 0.25 && dragLen < FLY_MIN) { api.onRelease(st.wasHolding ? { kind: 'none', early: true } : { kind: 'weak' }); return; }
     api.onRelease({ kind: 'fly', sig: makeSig({ vx, vy, dx, dy, path: st.path }) });
   };
   stage.addEventListener('pointerup', end);

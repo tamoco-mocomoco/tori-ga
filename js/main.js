@@ -42,11 +42,11 @@ const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [
 const firstFlight = () => store.get('toriga.count', 0) === 0; // まだ、ひとつも物語を見おえていない
 
 // マウスで遊んでいるか（指でさわる画面か）。飛ばし方の言い方を変える。使った道具に合わせて、あとからも切りかえる
-// （確かめるとき用: ?debug&touch で、指でさわる画面として始める）
-let mouse = matchMedia('(hover: hover) and (pointer: fine)').matches && !/[?&]debug&touch\b/.test(location.search);
+// （確かめるとき用: ?debug と touch をつけると、指でさわる画面として始める）
+let mouse = matchMedia('(hover: hover) and (pointer: fine)').matches && !/[?&]debug\b.*[?&]touch\b/.test(location.search);
 const TOUCH_HOW = '鳥にふれて、指を上へすべらせる';
 const flyHow = () => (mouse ? '鳥を押したまま、上へ動かして、はなす' : TOUCH_HOW);
-const weakHow = () => (mouse ? 'もう少し。押したまま、もっと長く動かす' : 'もう少し。もっと長く、指をすべらせる');
+const weakHow = () => (mouse ? '押したまま、もう少し長く動かす' : 'もう少し長く、指をすべらせる');
 const hintOf = (b) => (b.hint === TOUCH_HOW ? flyHow() : b.hint);
 function setPointerKind(m) {
   mouse = m;
