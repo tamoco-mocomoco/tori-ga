@@ -7,7 +7,7 @@
 // どれも端末の中だけで動く。物語の内容は、どこにも送信しない。
 // AIがうまく返せなかった場面は、その場面だけたねモードで続ける（物語は止めない）。
 import { seedScene, FX } from './seeds.js';
-import { TINTS } from './plates.js';
+import { TINTS, plateById } from './plates.js';
 import { sigWords } from './flick.js';
 
 const WEBLLM_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
@@ -63,6 +63,18 @@ const WEATHER = {
   ゆうぐれ: { fx: ['light'], tint: 'dusk', hints: ['夕日', '長い影'] },
   よる: { fx: ['glow', 'dust'], tint: 'night', hints: ['月あかり', '夜のしずけさ'] },
 };
+// 部屋の中や、人やものの文にも足せることば（光と音）。空なら、文には足さない
+const ANYWHERE = { はれ: ['日ざし', 'あかるい光'], きり: [], あめ: ['雨の音'], ゆき: [], ゆうぐれ: ['夕日'], よる: ['月あかり', '夜のしずけさ'] };
+// AIの文が検査を通らなかったときに、鳥の文のあたまに足す決まった形（空は、足さない）
+const PHRASE = {
+  日ざし: '日ざしの中で', あかるい光: 'あかるい光の中で', 霧: '霧の中で', 白いもや: '白いもやの中で',
+  雨: '雨の中で', 雨の音: '雨の音の中で', 雪: '雪のふる中で', 白い息: '',
+  夕日: '夕日の中で', 長い影: '長い影がのびるころ', 月あかり: '月あかりの下で', 夜のしずけさ: '夜のしずけさの中で',
+};
+// 鳥が動いていることを表すことば
+const MOVES = /飛|おり|とま|舞|こえ|移|くぐ|横切|横ぎ|よこぎ|入りこ|もど|まわ|むか|向か|近づ|ぬけ|わた|はなれ|のぼ|すべ|通りかか|行ったり/;
+// 「とまっていた」のように、動きではなく、ようすを言う文
+const STILL = /[てで]いた。$/;
 // 場面にもとからある演出のうち、空気を変えても残すもの
 const KEEP_FX = ['smoke', 'ash', 'feather', 'glow', 'petals'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -100,7 +112,8 @@ const SYSTEM = `あなたは絵本の語り手です。わたされた一文を�
 
 きまり:
 - 「ようす」のことばを文に入れて、空気や光や音、または鳥の飛び方を、少しだけ足す。
-- もとの文の出来事と、出てくる人やものは変えない。もとの文のことばは、できるだけそのまま残す。
+- もとの文のことばは、一字も変えずに、順番もそのまま残す。ことばを足すだけにする。
+- 「ようす」のことばは、そのままの形で入れる。
 - 一文だけ書く。30文字まで。文の終わりかたは、もとの文と同じにする。
 - かぎかっこ、説明、鳥の気持ちは書かない。`;
 
@@ -135,17 +148,28 @@ export function readLine(text) {
  * - はじいて入った場面: 鳥の文に、飛び方（高さとゆらぎ）を足す
  * - もう1文に、空気を足す
  */
-export function planLines(lines, action, air, skip = -1) {
+export function planLines(lines, action, air, skip = -1, indoor = false) {
   const tasks = [];
-  // skip = はじき方に合わせて、もう差しかえてある文。これは言いかえない
-  const birdAt = lines.findIndex((l, i) => i !== skip && l.includes('鳥'));
-  if (action.kind === 'fly' && action.sig && birdAt >= 0 && skip < 0) {
+  const taken = (i) => tasks.some((t) => t.at === i);
+  // skip = はじき方に合わせて、もう差しかえてある文。せりふの文と合わせて、言いかえない
+  const idx = lines.map((_, i) => i).filter((i) => i !== skip && !/[「」]/.test(lines[i]));
+  const birds = idx.filter((i) => lines[i].includes('鳥'));
+  // 飛び方を足すのは、鳥が動いている文だけ（「鳥が描かれた」「鳥がいた」には足さない）
+  const moveAt = birds.find((i) => MOVES.test(lines[i]) && !STILL.test(lines[i]));
+  if (action.kind === 'fly' && action.sig && moveAt !== undefined && skip < 0) {
     const w = sigWords(action.sig);
     // 横へ飛んだときは、飛び方だけ（「遠く」は、近くへおりる文と合わない）
-    tasks.push({ at: birdAt, hint: action.sig.dir === 'side' ? w.wobble : `${w.dir.slice(0, 2)}、${w.wobble}` });
+    tasks.push({ at: moveAt, fly: true, hint: action.sig.dir === 'side' ? w.wobble : `${w.dir.slice(0, 2)}、${w.wobble}` });
   }
-  const rest = lines.map((_, i) => i).filter((i) => i !== skip && !tasks.some((t) => t.at === i));
-  if (air && rest.length) tasks.push({ at: pick(rest), hint: pick(WEATHER[air].hints) });
+  if (!air) return tasks;
+  // 空気は、まず鳥の文に足す（鳥は、いつも外にいる）。
+  // 人やものの文と、部屋の中の絵では、霧や雪を足さない。光と音だけ
+  const free = birds.filter((i) => !taken(i));
+  const rest = idx.filter((i) => !taken(i) && !birds.includes(i));
+  const at = free.length ? free[0] : rest.length ? pick(rest) : -1;
+  const outside = free.length && !indoor && (/^鳥/.test(lines[at]) || MOVES.test(lines[at]));
+  const hints = outside ? WEATHER[air].hints : ANYWHERE[air];
+  if (at >= 0 && hints.length) tasks.push({ at, hint: pick(hints) });
   return tasks;
 }
 
@@ -179,16 +203,54 @@ export function checkLine(line, draft) {
   return l;
 }
 
-/** 語りなおした1文（i行め）を検査する。使えるなら文を、だめなら null を返す */
-export function checkRewrite(text, i, drafts) {
+const bare = (t) => String(t).replace(/[、。！？…]/g, '');
+
+/**
+ * もとの文の字を、順番どおりにすべて残しているか（読点と文末の記号はのぞく）。
+ * 残していれば足した字数を、残していなければ -1 を返す
+ */
+export function addedTo(line, draft) {
+  const a = bare(draft), b = bare(line);
+  let i = 0;
+  for (const ch of b) if (i < a.length && ch === a[i]) i++;
+  return i === a.length ? b.length - a.length : -1;
+}
+
+/**
+ * 語りなおした1文（i行め）を検査する。使えるなら文を、だめなら null を返す。
+ * 言いかえは「足すだけ」: もとの文の字はすべて残し、手がかり（hint）のことばを足したものだけを使う
+ */
+export function checkRewrite(text, i, drafts, hint = '') {
   const draft = drafts[i];
   const l = checkLine(readLine(text), draft);
   if (!l || l === draft) return null;
+  const added = addedTo(l, draft);
+  if (added < 1 || added > bare(hint).length + 6) return null; // ことばを入れかえた、または足しすぎた
+  if (hint && !hint.split('、').some((w) => l.includes(w))) return null; // 手がかりのことばが入っていない
+  // 手がかりのことばを「〜を」の形で、もとの動詞の相手にしていないか（「夕日をくり返した」）
+  if (hint && new RegExp(`${hint.split('、').pop()}を(?!あび|浴び|うけ|受け)`).test(l) && !draft.includes(hint)) return null;
   // ほかの行の出来事をまぜこんでいないか: 自分の下書きにない漢字を、ほかの下書きから2つ以上借りていたら使わない
   const own = kanji(draft);
   const others = new Set(drafts.filter((_, j) => j !== i).flatMap((d) => [...kanji(d)]));
   if ([...kanji(l)].filter((k) => !own.has(k) && others.has(k)).length >= 2) return null;
   return l;
+}
+
+/**
+ * AIの文が検査を通らなかったときの、決まった形の足しかた。「鳥は、」「鳥が、」ではじまる文にだけ使う。
+ * 飛び方は「鳥は、」のすぐあとに、空気は文のあたまに足す。足せなければ null
+ */
+export function composeLine(task, draft) {
+  const m = draft.match(/^(鳥[はがも]、?)(.+)$/);
+  if (!m) return null;
+  let l = null;
+  if (task.fly) {
+    const head = m[1].endsWith('、') ? m[1] : m[1] + '、';
+    l = head + task.hint.replace('、', '') + (/^[ぁ-ん]/.test(m[2]) ? '、' : '') + m[2];
+  } else if (PHRASE[task.hint] && !draft.includes(task.hint)) {
+    l = PHRASE[task.hint] + '、' + draft;
+  }
+  return l && checkLine(l, draft);
 }
 
 /** えらんだ空気を、場面の演出と色味に反映する */
@@ -496,16 +558,18 @@ export class Brain {
     const scene = applyAir({ ...base, lines: [...base.lines], source: 'llm', rewritten: 0, air }, air, ctx);
     try {
       const t0 = performance.now();
-      for (const task of planLines(base.lines, ctx.action, air, base.mannerAt ?? -1)) {
+      for (const task of planLines(base.lines, ctx.action, air, base.mannerAt ?? -1, !!plateById(base.plateId)?.indoor)) {
         if (performance.now() - t0 > 9000) break; // 鳥が飛んでいるあいだに、まにあうぶんだけ
         const draft = base.lines[task.at];
         const need = Math.max(1, sentences(draft));
         const done = (t) => sentences(readLine(t)) >= need;
         const prompt = linePrompt(task.hint, draft);
         const text = this.kind === 'builtin' ? await this._chatBuiltin(prompt, done) : await this._chatWebLLM(prompt, done);
-        const l = checkRewrite(text, task.at, base.lines);
-        console.debug(`[tori-ga] AIの語りなおし（${task.hint}）: ${draft} → ${readLine(text)}${l ? '' : '  ※使わない'}`);
-        if (l) { scene.lines[task.at] = l; scene.rewritten++; }
+        const ai = checkRewrite(text, task.at, base.lines, task.hint);
+        // 検査を通らなければ、決まった形で足す（鳥の文だけ）。それもできなければ、もとの文のまま
+        const l = ai || composeLine(task, draft);
+        console.debug(`[tori-ga] AIの語りなおし（${task.hint}）: ${draft} → ${readLine(text)}${ai ? '' : l ? `  ※使わない → ${l}` : '  ※使わない'}`);
+        if (l) { scene.lines[task.at] = l; if (ai) scene.rewritten++; }
       }
       this.failures = 0;
       return scene;

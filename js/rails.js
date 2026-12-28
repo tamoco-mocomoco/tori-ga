@@ -915,12 +915,12 @@ export const RAILS = [
     beats: [
       {
         goal: '夜、だれかの画面のなかで、AIが一枚の絵を描く。どこにもいない、美しい鳥。その人は軽い気持ちで、それを流す。',
-        bird: 'perch', tint: 'night', fx: ['glow', 'dust'], airs: ['よる', 'きり', 'あめ'],
+        bird: 'perch', tint: 'night', fx: ['glow', 'dust'], airs: ['よる'],
         lines: { any: ['夜の画面のなかで、一羽の鳥が描かれた。', 'どこにもいない、美しい鳥だった。', 'だれかが、軽い気持ちで、それを流した。'] },
       },
       {
         goal: '絵は「新しい鳥の発見」として広がる。群れになって、画面から画面へ。',
-        bird: 'perch', tint: 'cool', fx: ['glow'], flock: { n: 50, mode: 'stream', color: '#6F8198' }, airs: ['よる', 'きり', 'あめ'],
+        bird: 'perch', tint: 'cool', fx: ['glow'], flock: { n: 50, mode: 'stream', color: '#6F8198' }, airs: ['よる'],
         manner: { soft: '鳥は、ひとつとなりの画面へ、そっと移った。', strong: '鳥は、いちどに千の画面へ飛んだ。' },
         lines: {
           fly: ['鳥は、画面から画面へ飛んだ。', '「新しい鳥が見つかった」と、文字がそえられた。', '朝までに、百万回、見られた。'],
@@ -930,7 +930,7 @@ export const RAILS = [
       },
       {
         goal: '人びとは画面の鳥に夢中になり、窓の外のほんとうの空を見なくなる。ほんものの鳥の声に、だれも気づかない。',
-        bird: 'perch', tint: 'cool', fx: ['glow', 'mist'], flock: { n: 90, mode: 'gather', color: '#55667B' }, airs: ['よる', 'きり', 'あめ'],
+        bird: 'perch', tint: 'cool', fx: ['glow', 'mist'], flock: { n: 90, mode: 'gather', color: '#55667B' }, airs: ['よる'],
         lines: {
           fly: ['鳥は、どの画面にもいた。', '人びとは、うつむいて、それを見ていた。', '窓の外で鳴く声には、気づかなかった。'],
           sing: ['画面の鳥が、いっせいに鳴いた。', '外では、ほんものの鳥が鳴いていた。', '聞こえていたのは、画面の声だけだった。'],
