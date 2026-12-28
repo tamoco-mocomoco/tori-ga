@@ -53,7 +53,7 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 
 - 位置は、絵の左上を `0 0`、右下を `1 1` とした割合
 - 「主役の位置」は、その場面でいちばん見せたいもの（人影、窓、歯車など）。寄るときの中心と、光の重ね層の中心になる
-- 「鳥がとまる位置」は、主役に重ならない、空いた静かな場所。枝は、コマの左右の近いほうのふちから生える。枝を描かない話（`perch: 'none'`。「こだま」と「巣立ち」）では、絵の中の物（机のふち、窓わく、巣）の上のふちに合わせる
+- 「鳥がとまる位置」は、主役に重ならない、空いた静かな場所。枝は、コマの左右の近いほうのふちから生える。枝を描かない話（`perch: 'none'`。「こだま」と「巣立ち」、浜の場面5、ワクチンの場面2）では、絵の中の物（机のふち、窓わく、巣）の上のふちに合わせる
 - 「何が描かれているか」は、いまは人が読むためのメモ
 
 ## 主題の一覧
@@ -182,7 +182,8 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `kodama-4b` | 9441 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
 | `maboroshi-1a` | 18172 | a dim misty room at night, one softly glowing pale rectangle of light, a faint tiny figure of a person in front of it, pale indigo, grey and cold white |
 | `eki-5b` | 3541 | morning light beyond a pale arch, a faint tiny figure of two people walking away side by side with long soft shadows, cream, pale gold and light blue |
-| `wakuchin-2a` | 7251 | a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow |
+| `wakuchin-2a` | 7263 | a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow |
+| `wakuchin-2b` | 7261 | a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow |
 | `haguruma-3a` | 2342 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
 | `haguruma-3b` | 2344 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
 | `shirabe-2a` | 15242 | a dim misty basement room, a small high window with a soft shaft of pale light, the faint long shape of a violin case in the corner, pale brown, grey and cream |
@@ -205,6 +206,7 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `tane-3a` | 4343 | a thin young sapling in an empty lot, a small ring of stones around its base, spring light, pale green, cream and ochre |
 | `hyo-4a` | 12443 | a wide empty hall at night under soft warm lamps, two long pale tables with small piles of white paper, a faint tiny figure of a few people far away, pale grey-blue and warm amber |
 | `hyo-4b` | 12444 | a wide empty hall at night under soft warm lamps, two long pale tables with small piles of white paper, a faint tiny figure of a few people far away, pale grey-blue and warm amber |
+| `kodama-4a` | 9442 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
 | `sudachi-1a` | 9642 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
 | `sudachi-1b` | 9644 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
 | `su-4a` | 14441 | an empty nest woven from twigs and strips of pale paper on a branch, soft light, pale cream, soft brown and ink blue |

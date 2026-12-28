@@ -16,10 +16,11 @@ PICKS = {
     'mado-3a': 1343, 'mado-3b': 1344, 'mado-4a': 1442, 'mado-4b': 1441, 'mado-5a': 1563, 'mado-5b': 1561,
     'kokkyo-5a': 8543, 'kokkyo-5b': 8544, 'watari-3a': 13341, 'watari-3b': 13342,
     'kotoba-3b': 17342, 'kodama-4b': 9441, 'maboroshi-1a': 18172,
-    'eki-5b': 3541, 'wakuchin-2a': 7251, 'haguruma-3a': 2342, 'haguruma-3b': 2344, 'shirabe-2a': 15242, 'shirabe-3a': 15343,
+    'eki-5b': 3541, 'wakuchin-2a': 7263, 'wakuchin-2b': 7261, 'haguruma-3a': 2342, 'haguruma-3b': 2344, 'shirabe-2a': 15242, 'shirabe-3a': 15343,
     'watari-2a': 13242, 'watari-2b': 13241, 'kodama-2a': 9241, 'kodama-2b': 9243, 'hama-5a': 16572,
     'haguruma-4a': 2444, 'haguruma-4b': 2442, 'kokkyo-3a': 8341, 'kokkyo-3b': 8342, 'wakuchin-5a': 7542, 'wakuchin-5b': 7544,
     'kodama-1a': 9143, 'todai-2b': 11242, 'todai-4c': 11441, 'tane-2a': 4241, 'tane-3a': 4343, 'hyo-4a': 12443, 'hyo-4b': 12444,
+    'kodama-4a': 9442,
     'sudachi-1a': 9642, 'sudachi-1b': 9644, 'su-4a': 14441, 'su-4b': 14444,
 }
 

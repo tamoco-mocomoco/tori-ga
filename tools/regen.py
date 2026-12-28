@@ -42,6 +42,9 @@ SCENES = [
     ('kodama-4', 9441, 3, f'a quiet room at night, the soft pale yellow glow of a small lamp on a desk, {FIG} a person far away bending over the desk, pale indigo, cream and soft yellow', ''),
     ('maboroshi-1', 18171, 3, f'a dim misty room at night, one softly glowing pale rectangle of light, {FIG} a person in front of it, pale indigo, grey and cold white', 'chair, monitors, clutter'),
     ('eki-5', 3541, 3, f'morning light beyond a pale arch, {FIG} two people walking away side by side with long soft shadows, cream, pale gold and light blue', ''),
+    # 語りに「その人」「白衣の人」が出るので、ベッドに小さなふくらみを（Issue #76・#74）
+    ('wakuchin-2', 7261, 4, 'a quiet pale room at dawn seen from across the room, a narrow white bed with the small soft shape of someone asleep under a pale blanket, a small pale head on the pillow, a tiny glass vial on a bedside table, a pale bright window, pale blue, cream and soft yellow', 'face'),
+    ('wakuchin-2', 7271, 4, f'a quiet pale room at dawn seen from across the room, a narrow white bed with the small soft shape of someone asleep under a pale blanket, {FIG} a person in white standing by the bright window far away, a tiny glass vial on a bedside table, pale blue, cream and soft yellow', 'face'),
     ('wakuchin-2', 7251, 3, 'a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow', 'face, person'),
     ('haguruma-3', 2341, 4, 'a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre', 'dark brown, crimson, magenta'),
     ('shirabe-2', 15241, 3, 'a dim misty basement room, a small high window with a soft shaft of pale light, the faint long shape of a violin case in the corner, pale brown, grey and cream', 'orange'),

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>tori-ga — 鳥は、何も知らない。</title>
-  <meta name="description" content="鳥をひと振り、はじいて飛ばす。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。">
+  <meta name="description" content="鳥を、そっとはばたかせる。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。">
   <meta name="theme-color" content="#F4F0E8">
   <meta name="color-scheme" content="light">
   <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
   <meta property="og:site_name" content="tori-ga">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:title" content="tori-ga — 鳥は、何も知らない。">
-  <meta property="og:description" content="鳥は、何も知らない。はじいて飛ばすと、物語がはじまる。">
+  <meta property="og:description" content="鳥は、何も知らない。はばたかせると、物語がはじまる。">
   <meta property="og:image" content="https://tamoco-mocomoco.github.io/tori-ga/img/ogp.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -23,10 +23,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
-<body>
-  <main id="stage" aria-label="鳥のいる画面。鳥をはじくと飛びます">
+<body class="boot">
+  <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
     <!-- コマ: 紙の上の正方形。下絵は、ここにおさめる。場面は2枚を交互に使う。1枚 = 下絵 + 色味 + 重ね層 -->
     <div id="panel">
       <div class="layer" id="layer-a">
@@ -56,8 +56,11 @@
     <div id="notes" aria-hidden="true"></div>
     <div id="bird2" class="bird small gone" aria-hidden="true"></div>
     <div id="bird" class="bird" aria-hidden="true"></div>
-    <!-- はじき方の見本: 鳥から、えんぴつの点線の弧がのびる -->
-    <svg id="demo" viewBox="0 0 160 110" preserveAspectRatio="none" aria-hidden="true"><path class="arc" d="M8 100Q62 34 146 16"/><path class="tip" d="M129 9L148 15L137 31"/></svg>
+    <!-- 飛ばし方の見本: 鳥にふれた手が、上へすべる -->
+    <div id="demo" aria-hidden="true">
+      <i class="way"></i>
+      <svg class="hand" viewBox="0 0 48 64"><path d="M13 39V9a5 5 0 0 1 10 0V26a4 4 0 0 1 8 0v3a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1 7 0V44c0 9-6 16-15 16h-5c-5 0-8-3-11-7L5 41c-2.5-3.5 2-7.5 5-4.5z"/></svg>
+    </div>
   </main>
   <!-- 通ってきたコマ（小さな絵）のならび -->
   <ol id="steps" aria-hidden="true"></ol>
@@ -108,12 +111,12 @@
       <p class="eyebrow">あそびかた</p>
       <h2 id="help-title">鳥を、動かすだけ。</h2>
       <ul class="moves">
-        <li><b>はじく</b><span>鳥をつかんで、飛ばしたいほうへ動かして、放す。鳥が飛ぶ。強さで語りが、向きで場面の空気が変わる。</span></li>
+        <li><b>すべらせる</b><span>鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。強さで語りが、向きで場面の空気が変わる。</span></li>
         <li><b>タップ</b><span>鳥が鳴く。</span></li>
         <li><b>長押し</b><span>朱のにじみがひろがりきるまで押すと、鳥はそこにとどまる。</span></li>
       </ul>
       <p class="fine">キーボードでは、矢印キーで飛ぶ、Enter で鳴く、S でとどまる。</p>
-      <p class="fine">物語には大きな流れ（レール）がいくつかあり、どれに入るかは最初のひと振りで決まります。結末は同じでも、そこへの道は飛ばすたびにちがいます。</p>
+      <p class="fine">物語には大きな流れ（レール）がいくつかあり、どれに入るかは最初のはばたきで決まります。結末は同じでも、そこへの道は飛ばすたびにちがいます。</p>
       <p class="fine">語りは、用意した文がもとになっています。右上のボタンでAIを選ぶと、この端末の中で動くAIが、鳥の動きに合わせて場面ごとに語りなおします。AIを使っても使わなくても、物語の内容はどこにも送信しません。</p>
       <div class="actions">
         <button id="replay-btn" class="ghost" type="button">練習のお話を、もういちど</button>
@@ -128,7 +131,7 @@
       <img class="card-logo" src="img/logo-mark.svg" alt="tori-ga" width="170" height="63">
       <p class="eyebrow">はじめに</p>
       <h2 id="welcome-title"><span class="nb">物語を、</span><span class="nb">AIに語らせますか。</span></h2>
-      <p class="lead">tori-ga は、鳥をはじいて飛ばすと物語がはじまるゲームです。AIを使うと、あなたの端末の中で動くAIが、鳥の動きに合わせて、その場で語りなおします。物語の内容は、どこにも送信しません。</p>
+      <p class="lead">tori-ga は、鳥をはばたかせると物語がはじまるゲームです。AIを使うと、あなたの端末の中で動くAIが、鳥の動きに合わせて、その場で語りなおします。物語の内容は、どこにも送信しません。</p>
       </div>
       <div class="wel-b">
       <p class="fine" id="welcome-note"></p>
@@ -167,7 +170,7 @@
       <div class="end-b">
       <p class="deed" id="ending-deed"></p>
       <p class="deed" id="ending-echo"></p>
-      <p class="you"><img src="img/logo-mark.svg" alt="tori-ga" width="120" height="44"><span><i class="nb">鳥は、ただ飛んだだけ。</i><i class="nb">その鳥は、あなただ。</i></span></p>
+      <p class="you"><img src="img/logo-mark.svg" alt="tori-ga" width="120" height="44"><span><i class="nb">鳥は、何も知らない。</i><i class="nb">その鳥は、あなただ。</i></span></p>
       <div class="actions">
         <button id="again-btn" class="primary" type="button">もういちど、飛ばす</button>
       </div>
@@ -175,6 +178,6 @@
     </div>
   </section>
 
-  <script type="module" src="js/main.js?v=23"></script>
+  <script type="module" src="js/main.js?v=24"></script>
 </body>
 </html>

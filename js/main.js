@@ -70,15 +70,37 @@ function setHint(text, asTitle = false, guide = false) {
   fitCaption();
 }
 
-/** 語りが段からはみ出したら、古い行から消す（小さい画面で、行が多いとき。ヒントの行にもかぶせない） */
+/**
+ * 語りが段からはみ出したら、古い行からかくす（小さい画面で、行が多いとき。ヒントの行にもかぶせない）。
+ * 行は消さずに、かくすだけ。画面が広くなったら、また出る。お知らせのためには、かくさない。
+ */
 function fitCaption() {
+  const kids = [...caption.children];
+  for (const p of kids) p.classList.remove('gone');
   const hintOn = hint.classList.contains('on') && !hint.classList.contains('title');
-  const toastOn = toast.classList.contains('on');
-  const limit = Math.min(stage.frame.text.bottom, hintOn ? hint.getBoundingClientRect().top - 6 : Infinity, toastOn ? toast.getBoundingClientRect().top - 8 : Infinity);
-  while (caption.children.length > 1 && caption.getBoundingClientRect().bottom > limit) caption.firstElementChild.remove();
+  const limit = Math.min(stage.frame.text.bottom, hintOn ? hint.getBoundingClientRect().top - 6 : Infinity);
+  for (let i = 0; i < kids.length - 1 && caption.getBoundingClientRect().bottom > limit; i++) kids[i].classList.add('gone');
 }
-/** 画面の幅が変わったら、語り・ヒント・お知らせの行の長さをそろえなおす */
+/**
+ * その場面の文をぜんぶ並べてみて、段におさまる字の大きさを決める（c1: 少し小さく / c2: 小さく）。
+ * 文が出るたびに字が変わらないように、場面のはじめと、画面の大きさが変わったときに決める。
+ */
+let capLines = [];
+function sizeCaption() {
+  const live = document.createDocumentFragment();
+  live.append(...caption.childNodes);
+  caption.classList.remove('c1', 'c2');
+  for (const t of capLines) { const p = document.createElement('p'); setPhrases(p, t); caption.append(p); }
+  for (const c of ['', 'c1', 'c2']) {
+    if (c) { caption.classList.remove('c1'); caption.classList.add(c); }
+    for (const p of caption.children) balance(p);
+    if (caption.getBoundingClientRect().bottom <= stage.frame.text.bottom) break;
+  }
+  caption.replaceChildren(live);
+}
+/** 画面の大きさが変わったら、語り・ヒント・お知らせの行の長さをそろえなおす */
 function rebalance() {
+  sizeCaption();
   for (const el of [...caption.children, hint, toast]) balance(el);
   fitCaption();
 }
@@ -90,7 +112,6 @@ function showToast(text, ms = 4600) {
   setPhrases(toast, text);
   balance(toast);
   toast.classList.add('on');
-  fitCaption();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('on'), ms);
 }
@@ -101,6 +122,8 @@ function clearCaption() { caption.classList.remove('on'); }
 async function say(lines, { hold = 1900, onLine } = {}) {
   const ep = S.epoch;
   caption.innerHTML = '';
+  capLines = lines;
+  sizeCaption();
   caption.classList.add('on');
   for (let i = 0; i < lines.length; i++) {
     for (const old of caption.children) old.classList.add('old');
@@ -118,17 +141,20 @@ async function say(lines, { hold = 1900, onLine } = {}) {
   return true;
 }
 
-/** はじき方の見本: 鳥のところから右上へ、えんぴつの点線の弧がのびる */
+/** 飛ばし方の見本: 鳥にふれた手が、上へすべる。右上のボタンにかからない高さまで */
 function demo(on) {
   if (on) {
+    const bs = stage.frame.bs, tip = bird.y - bs * 0.35;
     demoEl.style.left = `${bird.x}px`;
-    demoEl.style.top = `${bird.y}px`;
-    demoEl.classList.toggle('flat', S.phase === 'title' || stage.mode === 'title');
+    demoEl.style.top = `${tip}px`;
+    demoEl.style.setProperty('--rise', `${Math.round(clamp(tip - 62, bs * 0.5, bs * 0.95))}px`);
   }
   demoEl.classList.toggle('on', !!on);
 }
 
 function showDots() {
+  capLines = [];
+  caption.classList.remove('c1', 'c2');
   caption.innerHTML = '<p class="dots in">・・・</p>';
   caption.classList.add('on');
 }
@@ -370,18 +396,18 @@ function introPerch() {
 function titleHint() {
   if (S.phase !== 'title') return;
   const st = brain.status;
-  // はじめのうちは、はじき方をことばと見本で伝える
-  const how = firstFlight() ? '\n鳥をつかんで、飛ばしたいほうへ放す' : '';
-  setHint(st.state === 'loading' ? `AIを準備しています${loadText(st)}\n待たずに、はじいても遊べます` : `鳥を、はじいてください${how}`, true);
+  // はじめのうちは、飛ばし方をことばと見本（上へすべる手）で伝える
+  const how = firstFlight() ? '\n鳥にふれて、指を上へすべらせる' : '';
+  setHint(st.state === 'loading' ? `AIを準備しています${loadText(st)}\n待たずに、飛ばしても遊べます` : `鳥を、はばたかせてください${how}`, true);
   demo(firstFlight() && !overlayOpen());
 }
 
 // ---------- はじめての人へ: 説明のページ → 短いお話 ----------
 const pagesFor = (ai) => [
-  ['これは、鳥をはじいて飛ばすだけの、', '小さなゲームです。'],
+  ['これは、鳥をはばたかせるだけの、', '小さなゲームです。'],
   ['鳥は、何も知りません。', 'ただ飛び、鳴き、とどまるだけ。'],
   ['けれど、鳥がそこにいたことが、', 'だれかの何かを、動かしてしまう。'],
-  ['どの物語に入るかは、', '最初のひと振りで決まります。'],
+  ['どの物語に入るかは、', '最初のはばたきで決まります。'],
   ai ? ['語りなおすのは、あなたの端末の中のAI。', '鳥の動きに合わせて、ことばが変わります。'] : ['飛ぶか、鳴くか、とどまるか。', 'それで、語りが変わります。'],
   ['行きつく先は同じでも、', 'そこへの道は、飛ばすたびにちがいます。'],
   ai ? ['AIの準備ができるまで、', '小さなお話をひとつ、どうぞ。'] : ['まずは、小さなお話をひとつ。'],
@@ -471,7 +497,7 @@ async function finishPrologue(sig) {
   await bird.moveTo(bird.x + sig.ux * far, bird.y + sig.uy * far, { dur: 700, easing: ease.in });
   // 最後のひとことは、読みおわるまで待つ（ふれると先へ）
   S.phase = 'narrating';
-  await say(['鳥は、飛んだ。', 'ここから先は、あなたがはじく物語。'], { hold: 2200 });
+  await say(['鳥は、飛んだ。', 'ここから先は、あなたがはばたかせる物語。'], { hold: 2200 });
   S.phase = 'await-tap';
   await Promise.race([nextTap(), wait(3400)]);
   tapWaiter = null;
@@ -688,7 +714,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   } else {
     S.phase = 'ready';
     // はじめての物語では、場面ごとに。そのあとは、物語のはじめに1回だけ
-    if (!S.hinted || firstFlight()) { setHint('鳥を　はじく ・ タップ ・ 長押し'); S.hinted = true; }
+    if (!S.hinted || firstFlight()) { setHint('鳥を　すべらせる ・ タップ ・ 長押し'); S.hinted = true; }
   }
 }
 
@@ -747,7 +773,8 @@ function showEnding() {
   S.history.forEach((h, i) => {
     const li = document.createElement('li'), pic = document.createElement('i'), name = document.createElement('span');
     if (S.thumbs[i]) paintThumb(pic, S.thumbs[i]);
-    name.textContent = h.title;
+    setPhrases(name, h.title); // 名前は、ことばの切れめで折る
+    for (const nb of name.querySelectorAll('.nb')) nb.textContent = nb.textContent.replace(/の(?!の)(?=.)/g, 'の\u200b'); // 「〜の」のあとでも折れる
     li.append(pic, name);
     li.style.setProperty('--i', i);
     chain.append(li);
@@ -802,6 +829,7 @@ const api = {
     ring.classList.toggle('on', on);
   },
   onDrag(off) {
+    if (bird.pose !== 'flutter') bird.setPose('flutter');
     bird.set(S.perch.x + off.x, S.perch.y + off.y);
     bird.tilt(clamp(off.x * 0.12, -16, 16));
     if (Math.abs(off.x) > 6) bird.face(off.x);
@@ -825,7 +853,7 @@ const api = {
     if (title) titleHint();
     else if (r.early && !leaving) setHint('もう少し。にじみがひろがりきるまで、押しつづける', false, true);
     else if (S.rail.prologue) { setHint(beat().hint, false, true); if (leaving) demo(true); }
-    else if (r.early || r.kind === 'weak') setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : '鳥をつかんで、飛ばしたいほうへ放す');
+    else if (r.early || r.kind === 'weak') setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : '鳥にふれて、指を上へすべらせる');
   },
   onStageTap() {
     if (skipWait) { skipWait(); return; }
@@ -866,6 +894,7 @@ window.addEventListener('keydown', (e) => {
 let resizeTimer = 0;
 function refit() {
   const view = stage.relayout();
+  rebalance(); // 語りの段の場所が決まってから、もういちど（かくれていた行も、入るなら出す）
   wind(0);
   if (!$('ending').hidden) drawChainPath(true);
   if (S.phase === 'title' && stage.frame.title) { placeTitleBird(); demo(demoEl.classList.contains('on')); return; }
@@ -1029,6 +1058,7 @@ async function boot() {
   // まず、題字と鳥と、夜明けの空のコマを出す
   await stage.show({ plate: dawnPlate(), tint: 'none', html: titleFx() });
   placeTitleBird();
+  document.body.classList.remove('boot'); // 置き場所が決まるまで、題字も枠も見せない
   drawTitle();
   // はじめての人には、題字が書かれ、鳥がとまるのを見せてから、AIを使うかをたずねる
   if (saved === null) { await wait(1700); runIntro(await showWelcome()); return; }

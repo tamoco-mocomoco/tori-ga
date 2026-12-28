@@ -191,7 +191,7 @@ export const RAILS = [
       },
       {
         goal: 'ふたりが再会し、並んで駅を出ていく。鳥はそれを知らずに、もう別の空を飛んでいる。',
-        bird: 'perch', tint: 'warm', fx: ['light', 'petals'], final: true,
+        bird: 'perch', tint: 'none', fx: ['light', 'petals'], final: true,
         exit: { fly: { at: -1, to: 'sky' }, sing: { at: -1, to: 'sky' } },
         lines: {
           fly: ['ふたりは、ならんで改札を出た。', '話すことは、いくらでもあった。', '鳥はもう、次の町の上を飛んでいた。'],
@@ -337,11 +337,11 @@ export const RAILS = [
       },
       {
         goal: '鳥（ワクチン）が最初のひとりに届き、その人の熱が下がる。',
-        bird: 'perch', tint: 'cool', fx: ['light', 'dust'],
+        bird: 'perch', perch: 'none', tint: 'cool', fx: ['light', 'dust'], // 鳥は、ベッドの毛布のうえに、じかにとまる
         manner: { soft: '鳥は、いちばん近くの病室へ、しずかに飛んだ。', strong: '鳥は、いちばん近くの病室へ、まっすぐ急いだ。' },
         lines: {
           fly: ['鳥は、いちばん近くの病室へ飛んだ。', '細い腕に、そっととまった。', '朝、その人の熱は下がっていた。'],
-          sing: ['鳥は、小さく鳴いた。', '白衣の人が、祈るように瓶を持ちあげた。', '最初のひとりが、目をあけた。'],
+          sing: ['鳥は、小さく鳴いた。', 'だれかの手が、祈るように瓶を持ちあげた。', '最初のひとりが、目をあけた。'],
           stay: ['鳥は、ひと晩、枕もとにいた。', '荒い息が、少しずつ静かになった。', '夜明けに、その人は水をほしがった。'],
         },
       },
@@ -832,7 +832,7 @@ export const RAILS = [
       },
       {
         goal: '夏。浜は白い砂にもどる。波はまたかけらを運んでくるが、ひろう人がいる。鳥は、貝をついばむ。',
-        bird: 'perch', tint: 'warm', fx: ['light', 'mist'], final: true,
+        bird: 'perch', perch: 'none', tint: 'warm', fx: ['light', 'mist'], final: true,
         lines: {
           fly: ['夏、浜は白い砂にもどった。', '波は、またかけらを運んできた。', 'それをひろう手は、もう、ひとつではなかった。'],
           sing: ['夏、浜は白い砂にもどった。', '鳥は、流木のうえで鳴いた。', 'くわえていたのは、小さな貝だった。'],
@@ -993,7 +993,7 @@ export const PROLOGUE = {
     },
     {
       goal: '霧が晴れて、丘のむこうまで空が見える。鳥は、飛びたつ前にいる。',
-      bird: 'perch', tint: 'none', fx: ['light'], hint: '鳥をつかんで、飛ばしたいほうへ放す',
+      bird: 'perch', tint: 'none', fx: ['light'], hint: '鳥にふれて、指を上へすべらせる',
       lines: {
         stay: ['鳥は、風を待った。', '日がのぼり、谷の霧が晴れていった。', '丘のむこうまで、空がつづいていた。'],
         sing: ['鳥は、もう一度鳴いた。', '霧が晴れて、丘のむこうまで見えた。', '風が、背中を押した。'],

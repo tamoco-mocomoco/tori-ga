@@ -59,7 +59,8 @@ export function frameFor(W, H, mode = 'game') {
   const spread = W > H * 1.2;
   const low = H < LOW_H;
   const step = H < 600 || W < 360 ? 24 : 28; // 通ってきたコマの一辺
-  const f = { W, H, spread, low, mode, step };
+  const tight = !spread && H < 760; // 高さの小さい縦長の画面（ブラウザのバーが出ているスマホ）
+  const f = { W, H, spread, low, tight, mode, step };
   if (spread) {
     const gap = clamp(W * 0.044, 28, 56);
     // 語りの段に 280px はのこす
@@ -85,8 +86,9 @@ export function frameFor(W, H, mode = 'game') {
       f.title = { left: 0, width: W, top: ly, logoW };
       top = ly + Math.round(logoW * LOGO_RATIO) + 128; // 題字・ひとこと・ヒント2行のぶん
     }
-    // 下に、語り5行とヒントのぶん（250px）をのこす
-    f.side = Math.round(Math.min(W - 32, H * 0.52, H - top - (mode === 'title' ? 28 : 250)));
+    // 下に、語り5行とヒントのぶん（250px）をのこす。高さの小さい画面では、行間をつめて6行ぶん
+    const room = tight ? 82 + step + Math.ceil((W < 360 ? 15 : 16) * 1.75 * 6) + 4 : 250;
+    f.side = Math.round(Math.min(W - 32, H * 0.52, H - top - (mode === 'title' ? 28 : room)));
     f.left = Math.round((W - f.side) / 2);
     f.top = top;
     const bottom = top + f.side;
@@ -127,6 +129,7 @@ export class Stage {
     if (f.title) { px('--lx', f.title.left); px('--lw', f.title.width); px('--ly', f.title.top); px('--logo-w', f.title.logoW); }
     document.body.classList.toggle('spread', f.spread);
     document.body.classList.toggle('low', f.low);
+    document.body.classList.toggle('tight', f.tight);
     document.body.dataset.mode = mode;
     return f;
   }
