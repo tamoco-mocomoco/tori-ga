@@ -1,13 +1,14 @@
 // tori-ga: 鳥をはじくと、物語がはじまる。
 // はじめて: はじめに（AIを使うか選ぶ）→ 説明のページ → 短いお話「巣立ち」→ タイトル
-//           （この間に、AIのモデルを読みこむ。進みぐあいは画面の上の線と右上のボタンに出す）
-// 本編    : タイトル → （はじく）→ 空を飛ぶ → 場面1 … 場面5 → 結末 → タイトル
+//           （この間に、AIのモデルを読みこむ。進みぐあいは右上の「語り」の下の線に出す）
+// 本編    : タイトル → （はじく）→ 紙の上を飛ぶ → 場面1 … 場面5 → 結末 → タイトル
+// 画面    : 紙の上に、正方形の「コマ」がひとつ。下絵はコマにおさめ、語りはコマの外の紙に書く（js/stage.js）
 import { Bird, ease } from './bird.js';
 import { attachFlick, fixedSig, HOLD_MS, STAY_MS } from './flick.js';
 import { Stage } from './stage.js';
 import { RAILS, PROLOGUE, pickRail, railById } from './rails.js';
-import { platesFor, skyPlate, preload } from './plates.js';
-import { renderFx, flightFx, titleFx, flightLine, seedScene } from './seeds.js';
+import { platesFor, dawnPlate, preload } from './plates.js';
+import { renderFx, titleFx, flightLine, seedScene } from './seeds.js';
 import { setPhrases, phraseify, balance } from './phrase.js';
 import { Brain, MODELS, modelByKey } from './brain.js';
 
@@ -25,7 +26,7 @@ const stage = new Stage(stageEl);
 const bird = new Bird($('bird'));
 const fledgling = new Bird($('bird2'));
 fledgling.show(false);
-const twig = $('twig'), trail = $('trail'), veil = $('veil'), ring = $('ring'), notes = $('notes'), demoEl = $('demo');
+const twig = $('twig'), trail = $('trail'), veil = $('veil'), ring = $('ring'), notes = $('notes'), demoEl = $('demo'), steps = $('steps'), panel = $('panel');
 const caption = $('caption'), hint = $('hint'), toast = $('toast'), titleCard = $('title-card');
 
 const brain = new Brain();
@@ -35,12 +36,15 @@ const brain = new Brain();
 // epoch: タイトルへもどるたびに1つ進む（途中でやめた語りが、あとから続きを出さないように）
 // birdHere: いまの場面で、鳥がとまっているか
 // guest: もう一羽（若い鳥・すずめ）がとまっているとき、枝からのずれ { dx（鳥の大きさ何個ぶん）, dy }
-const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false };
+// intro: 説明のページのあいだ（鳥は、空のコマのまんなかの枝にいる）
+// thumbs: 通ってきたコマの小さな絵 / retired: 小さな絵にして送りだした場面の番号
+const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false, intro: false, thumbs: [], retired: -1 };
 const firstFlight = () => store.get('toriga.count', 0) === 0; // まだ、ひとつも物語を見おえていない
 
-const birdSize = () => bird.el.querySelector('.bird-inner').offsetWidth || 80;
+const birdSize = () => stage.frame.bs;
 const beat = () => (S.rail ? S.rail.beats[S.beatIdx] : null);
 const overlayOpen = () => !!document.querySelector('.overlay:not([hidden])');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- 待つ（語りの途中は、画面にふれると先へ進める） ----------
 let skipWait = null;
@@ -59,23 +63,23 @@ const nextTap = () => new Promise((resolve) => { tapWaiter = resolve; });
 function setHint(text, asTitle = false, guide = false) {
   hint.classList.toggle('title', asTitle);
   hint.classList.toggle('guide', guide);
-  if (!text) { hint.classList.remove('on'); liftCaption(); return; }
+  if (!text) { hint.classList.remove('on'); return; }
   setPhrases(hint, text);
   hint.classList.add('on');
   balance(hint);
-  liftCaption();
+  fitCaption();
 }
 
-/** ヒントの帯が2行になったら、そのぶん語りを上へ寄せる（帯が語りの最後の行にかぶらないように） */
-function liftCaption() {
-  const on = hint.classList.contains('on') && !hint.classList.contains('title');
-  const top = on ? Math.round(innerHeight - hint.getBoundingClientRect().top) : 0;
-  caption.style.setProperty('--hint-top', `${top}px`);
+/** 語りが段からはみ出したら、古い行から消す（小さい画面で、行が多いとき。ヒントの行にもかぶせない） */
+function fitCaption() {
+  const hintOn = hint.classList.contains('on') && !hint.classList.contains('title');
+  const limit = Math.min(stage.frame.text.bottom, hintOn ? hint.getBoundingClientRect().top - 6 : Infinity);
+  while (caption.children.length > 1 && caption.getBoundingClientRect().bottom > limit) caption.firstElementChild.remove();
 }
 /** 画面の幅が変わったら、語り・ヒント・お知らせの行の長さをそろえなおす */
 function rebalance() {
   for (const el of [...caption.children, hint, toast]) balance(el);
-  liftCaption();
+  fitCaption();
 }
 addEventListener('resize', rebalance);
 document.fonts?.ready.then(rebalance);
@@ -102,6 +106,7 @@ async function say(lines, { hold = 1900, onLine } = {}) {
     setPhrases(p, lines[i]);
     caption.append(p);
     balance(p);
+    fitCaption();
     requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
     if (onLine) onLine(i);
     await wait(hold, true);
@@ -111,11 +116,11 @@ async function say(lines, { hold = 1900, onLine } = {}) {
   return true;
 }
 
-/** はじき方の見本: 鳥のところから、指のあとが動いて、放れる */
+/** はじき方の見本: 鳥のところから右上へ、えんぴつの点線の弧がのびる */
 function demo(on) {
   if (on) {
     demoEl.style.left = `${bird.x}px`;
-    demoEl.style.top = `${bird.y - birdSize() * 0.32}px`;
+    demoEl.style.top = `${bird.y}px`;
   }
   demoEl.classList.toggle('on', !!on);
 }
@@ -125,32 +130,77 @@ function showDots() {
   caption.classList.add('on');
 }
 
-// ---------- 鳥の足もと（小枝 / 細い線） ----------
+// ---------- 鳥の足もと（枝 / 電線） ----------
+/** 先細りの、筆でひいた形。pts: 中心の線の点、w0 → w1: 太さ */
+function taper(pts, w0, w1) {
+  const up = [], down = [];
+  pts.forEach((q, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+    const w = (w0 + (w1 - w0) * (i / (pts.length - 1))) / 2;
+    up.push(`${(q.x + nx * w).toFixed(1)} ${(q.y + ny * w).toFixed(1)}`);
+    down.unshift(`${(q.x - nx * w).toFixed(1)} ${(q.y - ny * w).toFixed(1)}`);
+  });
+  return `M${up.join('L')}L${down.join('L')}Z`;
+}
+/** 2次の曲線（a → c → b）の上の点を n 個 */
+const curve = (a, c, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n, u = 1 - t;
+  return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
+});
+
+/**
+ * kind: 'twig'（枝）/ 'wire'（電線）/ 'hyphen'（題字の「-」のところの短い枝）/ 'none'
+ * 枝と電線は、かならずコマのふちから生やす（空中で終わらせない）。枝は、鳥に近いほうの左右のふちから。
+ */
 function drawPerch(p, kind = 'twig') {
-  const bs = birdSize(), x = p.x, y = p.y;
+  const f = stage.frame, bs = f.bs, x = p.x, y = p.y;
   S.perchKind = kind;
   // 鳥と同じく、水彩のにじみをかける。細い線は自分の大きさをもとにできないので、範囲は画面の座標で決める
-  const wet = (blur) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${x - bs * 2.2}" y="${y - bs}" width="${bs * 4.4}" height="${bs * 2}" color-interpolation-filters="sRGB">
+  const wet = (blur) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${f.left - 12}" y="${y - bs * 1.2}" width="${f.side + 24}" height="${bs * 2.4}" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11" result="wob"/>
 <feDisplacementMap in="SourceGraphic" in2="wob" scale="${blur * 4}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
-<feGaussianBlur in="shape" stdDeviation="${blur}" result="soft"/>
-<feGaussianBlur in="shape" stdDeviation="${blur * 4}" result="b"/>
-<feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".5"/></feComponentTransfer>
+<feGaussianBlur in="shape" stdDeviation="${blur * 0.6}" result="soft"/>
+<feGaussianBlur in="shape" stdDeviation="${blur * 3}" result="b"/>
+<feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".4"/></feComponentTransfer>
 <feMerge><feMergeNode in="bleed"/><feMergeNode in="soft"/></feMerge></filter>`;
+  // コマの外（紙の上）には、はみ出さない
+  const m = f.side * 0.022;
+  const clip = `<clipPath id="perch-clip"><rect x="${f.left + m}" y="${f.top + m}" width="${f.side - m * 2}" height="${f.side - m * 2}"/></clipPath>`;
   if (kind === 'none') {
     twig.innerHTML = '';
+  } else if (kind === 'hyphen') {
+    // 題字の線と同じ、墨色のひと筆
+    const pts = curve({ x: x - bs * 0.44, y: y + 3.5 }, { x: x - bs * 0.05, y: y + 0.5 }, { x: x + bs * 0.42, y: y + 2.5 });
+    twig.innerHTML = `${wet(0.5)}<g filter="url(#perch-wet)" opacity=".88"><path d="${taper(pts, 4.2, 2.2)}" fill="#4A4340"/></g>`;
   } else if (kind === 'wire') {
-    twig.innerHTML = `${wet(0.45)}<g filter="url(#perch-wet)"><path d="M ${x - bs * 1.7} ${y + 0.5} Q ${x} ${y + 4} ${x + bs * 1.7} ${y + 0.5}" stroke-width="1.8" opacity=".75"/></g>`;
+    const sag = clamp(f.side * 0.012, 4, 6);
+    // 電線は、左のふちから右のふちまで。鳥のところで、わずかにたるむ
+    const d = `M ${f.left - 4} ${y - sag * 0.4} Q ${x} ${y + sag * 1.6 + 1} ${f.left + f.side + 4} ${y - sag * 0.4}`;
+    twig.innerHTML = `${wet(0.45)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)"><path class="wire" d="${d}" stroke-width="1.6" opacity=".78"/></g></g>`;
   } else {
-    twig.innerHTML = `${wet(0.8)}<g filter="url(#perch-wet)" opacity=".9"><path d="M ${x - bs * 1.15} ${y + 7} Q ${x - bs * 0.3} ${y + 1} ${x + bs} ${y + 2.5}" stroke-width="5"/>
-<path d="M ${x + bs * 0.5} ${y + 2} q ${bs * 0.2} ${-bs * 0.2} ${bs * 0.44} ${-bs * 0.24}" stroke-width="3"/>
-<path d="M ${x - bs * 0.7} ${y + 4.5} q ${-bs * 0.1} ${bs * 0.16} ${-bs * 0.3} ${bs * 0.2}" stroke-width="2.4"/></g>`;
+    const dir = x - f.left < f.side / 2 ? 1 : -1; // 左のふちから生えるなら、右へのびる
+    const edge = { x: dir > 0 ? f.left - 6 : f.left + f.side + 6, y: y + clamp(f.side * 0.035, 8, 20) };
+    const tip = { x: x + dir * bs * 0.6, y: y + 1 };
+    const main = curve(edge, { x: (edge.x + x) / 2, y: y + 1.5 }, tip, 16);
+    const at = (t) => main[Math.round(t * 16)];
+    const k1 = at(0.72), k2 = at(0.45);
+    const small1 = curve(k1, { x: k1.x + dir * bs * 0.16, y: k1.y - bs * 0.1 }, { x: k1.x + dir * bs * 0.36, y: k1.y - bs * 0.24 }, 6);
+    const small2 = curve(k2, { x: k2.x + dir * bs * 0.12, y: k2.y + bs * 0.08 }, { x: k2.x + dir * bs * 0.3, y: k2.y + bs * 0.2 }, 6);
+    const far = Math.abs(x - edge.x) > bs * 1.6; // 枝が短いときは、小枝は1本だけ
+    twig.innerHTML = `${wet(0.8)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)" opacity=".85">
+<path class="wood" d="${taper(main, 7, 2)}"/><path class="wood" d="${taper(small1, 2.6, 1.2)}"/>${far ? `<path class="wood" d="${taper(small2, 2.4, 1)}"/>` : ''}</g></g>`;
   }
   twig.classList.remove('off');
 }
 
+/** 飛んだあとの線: はじいた向きに、ゆるく弓なり。先はかすれる */
 function drawTrail(x0, y0, x1, y1) {
-  trail.querySelector('path').setAttribute('d', `M ${x0} ${y0} L ${x1} ${y1}`);
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, bow = len * 0.13 * (x1 >= x0 ? -1 : 1);
+  const cx = (x0 + x1) / 2 - ((y1 - y0) / len) * bow, cy = (y0 + y1) / 2 + ((x1 - x0) / len) * bow;
+  trail.innerHTML = `<defs><linearGradient id="trail-g" gradientUnits="userSpaceOnUse" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}">
+<stop offset="0" stop-color="#E2573C"/><stop offset=".55" stop-color="#E2573C" stop-opacity=".8"/><stop offset="1" stop-color="#E2573C" stop-opacity="0"/></linearGradient></defs>
+<path stroke="url(#trail-g)" d="M ${x0} ${y0} Q ${cx} ${cy} ${x1} ${y1}"/>`;
   trail.classList.remove('fade');
   trail.classList.add('show');
   setTimeout(() => { trail.classList.add('fade'); trail.classList.remove('show'); }, 260);
@@ -172,27 +222,117 @@ function chirp(who = bird, face = S.heading < 0 ? -1 : 1, scale = 1) {
   }
 }
 
+/** 鳴き声がとどいた先（絵の主役のところ）で、絵の具がひとしずく にじむ */
+function ripple() {
+  const f = stage.frame, el = document.createElement('i');
+  el.className = 'ripple';
+  el.style.left = `${S.subject.x - f.left}px`;
+  el.style.top = `${S.subject.y - f.top}px`;
+  panel.append(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+// ---------- コマ ----------
+/** コマの置き場所を、タイトル用 / 物語用に切りかえる。コマは、紙の上をすべって動く */
+function setMode(mode) {
+  if (stage.mode === mode) return;
+  document.body.classList.add('glide');
+  stage.fit(mode);
+  setTimeout(() => document.body.classList.remove('glide'), 900);
+}
+
+/** 通ってきたコマのならびを、物語の場面の数だけ用意する */
+function resetSteps(n) {
+  steps.innerHTML = Array.from({ length: n }, () => '<li><i></i></li>').join('');
+  steps.classList.toggle('on', n > 0);
+  S.thumbs = []; S.retired = -1;
+}
+function paintThumb(el, t) {
+  el.style.backgroundImage = `url("${t.src}")`;
+  el.style.backgroundSize = t.size;
+  el.style.backgroundPosition = t.pos;
+  el.style.filter = t.filter;
+}
+
+/**
+ * いまの場面を、小さな絵にして、通ってきたコマのならびへ送る。
+ * clear: コマを空にする（鳥が飛びたつとき。紙と、えんぴつの枠だけがのこる）
+ */
+function retirePanel(clear) {
+  const i = S.beatIdx, t = S.thumbs[i], li = steps.children[i];
+  if (clear) stage.clear();
+  if (!S.rail || i < 0 || S.retired === i || !t || !li) return;
+  S.retired = i;
+  li.classList.remove('now');
+  const done = () => { paintThumb(li.firstElementChild, t); li.classList.add('done'); };
+  if (calm.matches || !panel.animate) { done(); return; }
+  const f = stage.frame, to = li.getBoundingClientRect(), k = to.width / f.side;
+  const ghost = document.createElement('div');
+  ghost.className = 'panel-ghost';
+  Object.assign(ghost.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.side}px`, height: `${f.side}px` });
+  paintThumb(ghost, t);
+  document.body.append(ghost);
+  ghost.animate([
+    { transform: 'none', opacity: clear ? 1 : 0.85 },
+    { transform: `translate(${to.left - f.left}px, ${to.top - f.top}px) scale(${k})`, opacity: 1 },
+  ], { duration: 700, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' }).finished.then(() => { done(); setTimeout(() => ghost.remove(), 300); }, () => ghost.remove());
+}
+
+/** 紙の上を飛ぶあいだ、鳥のうしろへ、えんぴつの短い線が流れる */
+function wind(heading) {
+  $('wind')?.remove();
+  if (!heading || calm.matches) return;
+  const f = stage.frame, el = document.createElement('div');
+  el.id = 'wind';
+  el.style.setProperty('--d', heading > 0 ? -1 : 1);
+  Object.assign(el.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.side}px`, height: `${f.side}px` });
+  el.innerHTML = Array.from({ length: 4 }, (_, i) => `<i style="top:${Math.round(R(22, 70))}%;left:${Math.round(R(15, 70))}%;width:${Math.round(R(16, 34))}px;animation-delay:${(-i * 0.28).toFixed(2)}s"></i>`).join('');
+  stageEl.append(el);
+}
+
+/** 鳥のいるところの絵が暗いとき・夜の色味のときは、鳥をふつうに重ねる（明るい絵の上では、色をすかす） */
+function shadeBird(point = S.perch) {
+  const lum = stage.lumAt(point);
+  stageEl.classList.toggle('dark', lum != null && lum < 165);
+}
+
 // ---------- タイトル ----------
-/** arrive: 鳥が画面の外から飛んできて、枝にとまる */
+let titleDrawn = false;
+/** 題字の線を順に書くのは、はじめの1回だけ。2回めからは、文字は出たまま */
+function drawTitle() {
+  if (titleDrawn) return;
+  titleDrawn = true;
+  titleCard.classList.add('draw');
+  setTimeout(() => titleCard.classList.remove('draw'), 2600);
+}
+
+/** arrive: 鳥が画面の外から飛んできて、題字の枝にとまる */
 async function showTitle({ arrive = false } = {}) {
   S.phase = 'busy';
   S.epoch++;
-  S.rail = null; S.beatIdx = -1; S.history = []; S.recentPlates = []; S.heading = 1; S.hinted = false;
+  S.rail = null; S.beatIdx = -1; S.history = []; S.recentPlates = []; S.heading = 1; S.hinted = false; S.intro = false;
   demo(false);
   setHint('');
   clearCaption();
+  wind(0);
+  resetSteps(0);
   caption.classList.remove('page');
   $('skip-btn').hidden = true;
   fledgling.show(false); S.guest = null;
-  await stage.show({ plate: skyPlate(), tint: 'none', html: titleFx() });
+  twig.classList.add('off');
+  if (arrive) bird.show(false);
+  setMode('title');
+  // タイトルのコマは、夜明けの空。鳥が飛びたつと、このコマが最初の場面に変わる
+  await stage.show({ plate: dawnPlate(), tint: 'none', html: titleFx() });
+  stageEl.classList.remove('dark');
   veil.classList.remove('on', 'slow');
   titleCard.classList.remove('off');
+  drawTitle();
   if (arrive) {
-    const { W, H } = stage.size, bs = birdSize();
-    twig.classList.add('off');
+    const { H } = stage.size, bs = birdSize(), to = titlePerch();
     bird.stop(); bird.set(-bs, H * 0.3); bird.show(true);
     bird.setPose('fly'); bird.face(1); bird.tilt(8);
-    await bird.moveTo(W * 0.5, titleY(H), { dur: 1500, arc: 30, easing: ease.out });
+    await bird.moveTo(to.x, to.y, { dur: 1300, arc: 30, easing: ease.out });
   }
   placeTitleBird();
   bird.show(true);
@@ -200,16 +340,27 @@ async function showTitle({ arrive = false } = {}) {
   titleHint();
 }
 
-/** タイトルの鳥の高さ。スマホを横にしたときは、下の文字（説明のページ）に重ならないよう、少し上へ */
-const titleY = (H) => H * (H < 480 ? 0.58 : 0.6);
+/** 題字の「tori」と「ga」のあいだ（ハイフンのところ）。鳥は、ここの短い枝にとまる */
+function titlePerch() {
+  const t = stage.frame.title, h = t.logoW * (108 / 340);
+  return { x: t.left + (t.width - t.logoW) / 2 + t.logoW * (180 / 340), y: t.top + h * (60 / 108) };
+}
 
 function placeTitleBird() {
-  const { W, H } = stage.size;
-  S.perch = { x: W * 0.5, y: titleY(H) };
+  const f = stage.frame, t = f.title;
+  S.perch = titlePerch();
   bird.stop(); bird.setPose('perch'); bird.face(1); bird.tilt(0);
   bird.set(S.perch.x, S.perch.y);
-  drawPerch(S.perch, 'twig');
-  hint.style.setProperty('--hint-y', `${S.perch.y + Math.max(44, H * 0.07)}px`);
+  drawPerch(S.perch, 'hyphen');
+  // ヒントは、題字と「鳥が、トリガー。」の下
+  const wide = f.spread && !f.low;
+  hint.style.setProperty('--hint-y', `${Math.round(t.top + t.logoW * (108 / 340) + (wide ? 18 + 26 : 14 + 23) + 14)}px`);
+}
+
+/** 説明のページのあいだ、鳥は、空のコマのまんなかの枝にいる */
+function introPerch() {
+  const f = stage.frame;
+  return { x: f.left + f.side * 0.5, y: f.top + f.side * 0.6 };
 }
 
 /** タイトルの下のひとこと。AIを読みこんでいるあいだは、進みぐあいも出す */
@@ -240,13 +391,24 @@ async function runIntro(ai) {
   skipBtn.textContent = '説明をとばす';
   skipBtn.hidden = false;
   skipBtn.onclick = () => { skipped = true; api.onStageTap(); };
-  if (stage.cur < 0) await stage.show({ plate: skyPlate(), tint: 'none', html: titleFx() });
+  resetSteps(0);
+  if (stage.cur < 0) await stage.show({ plate: dawnPlate(), tint: 'none', html: titleFx() });
   placeTitleBird();
   bird.show(true);
   titleCard.classList.remove('off');
+  drawTitle();
   S.phase = 'await-tap';
   await Promise.race([nextTap(), wait(2600)]);
+  // 題字が消えて、コマが物語の場所へ。鳥は、空のコマの枝へうつる
   titleCard.classList.add('off');
+  twig.classList.add('off');
+  setMode('game');
+  S.intro = true;
+  S.phase = 'busy';
+  bird.setPose('fly'); bird.tilt(-6);
+  S.perch = introPerch();
+  await bird.moveTo(S.perch.x, S.perch.y, { dur: 1000, arc: 26, easing: ease.out });
+  if (S.intro) { S.perch = introPerch(); bird.set(S.perch.x, S.perch.y); bird.setPose('perch'); bird.tilt(0); drawPerch(S.perch, 'twig'); }
   caption.classList.add('page');
   for (const page of pagesFor(ai)) {
     if (skipped) break;
@@ -282,7 +444,9 @@ async function startPrologue() {
     if (skipWait) skipWait();
     showTitle();
   };
-  S.rail = PROLOGUE; S.beatIdx = -1; S.history = []; S.recentPlates = [];
+  S.rail = PROLOGUE; S.beatIdx = -1; S.history = []; S.recentPlates = []; S.intro = false;
+  setMode('game');
+  resetSteps(PROLOGUE.beats.length);
   const ctx = makeCtx(0, { kind: 'any' });
   await enterScene(0, seedScene(ctx), ctx, { kind: 'any' }, false);
 }
@@ -295,10 +459,12 @@ async function finishPrologue(sig) {
   demo(false);
   $('skip-btn').hidden = true;
   S.birdHere = false;
-  const { W, H } = stage.size, far = Math.max(W, H) * 0.8;
+  const { W, H } = stage.size, far = Math.max(W, H) * 0.8, bs = birdSize();
   twig.classList.add('off');
   clearCaption();
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
+  drawTrail(bird.x, bird.y - bs * 0.3, bird.x + sig.ux * far * 0.5, bird.y - bs * 0.3 + sig.uy * far * 0.5);
+  retirePanel(true);
   await bird.moveTo(bird.x + sig.ux * far, bird.y + sig.uy * far, { dur: 700, easing: ease.in });
   // 最後のひとことは、読みおわるまで待つ（ふれると先へ）
   S.phase = 'narrating';
@@ -311,14 +477,15 @@ async function finishPrologue(sig) {
 
 // ---------- 場面をつくる材料 ----------
 function makeCtx(idx, action) {
-  const bs = birdSize(), { W, H } = stage.size;
+  const f = stage.fit('game'), bs = f.bs;
   // 強くはじくほど引いた絵に、そっとはじくほど寄った絵になる
   const power = action.sig ? action.sig.power : 0.5;
-  const zoom = clamp(1.2 - power * 0.2 + R(-0.04, 0.04), 1, 1.22);
+  const zoom = clamp(1.1 - power * 0.1 + R(-0.02, 0.02), 1, 1.12);
   const cands = platesFor(S.rail.id, idx).map((plate) => {
-    const view = stage.layout(plate, zoom);
+    const view = stage.layout(plate, zoom, f);
     const perch = stage.perchPoint(view, bs);
-    return { plate, zoom, subject: view.subject, bird: { x: (perch.x / W) * 100, y: ((perch.y - bs * 0.3) / H) * 100 } };
+    // 位置は、コマの中の %（重ね層は、コマにぴったり重なる）
+    return { plate, zoom, subject: view.subject, bird: { x: ((perch.x - f.left) / f.side) * 100, y: ((perch.y - bs * 0.3 - f.top) / f.side) * 100 } };
   });
   return { rail: S.rail, beatIdx: idx, action, cands, history: S.history, recentPlates: S.recentPlates };
 }
@@ -331,6 +498,7 @@ async function startRail(sig) {
   S.rail = railById(new URLSearchParams(location.search).get('rail')) || pickRail(sig, recent);
   store.set('toriga.recent', [S.rail.id, ...recent.filter((id) => id !== S.rail.id)].slice(0, RAILS.length));
   S.beatIdx = -1;
+  resetSteps(S.rail.beats.length);
   await advance({ kind: 'fly', sig }, true);
 }
 
@@ -338,9 +506,12 @@ async function advance(action, first = false) {
   S.phase = 'busy';
   setHint('');
   const idx = S.beatIdx + 1;
-  const ctx = makeCtx(idx, action);
+  // タイトルから飛びたつときは、鳥が題字を出るまで、コマをタイトルの場所に置いたままにする
+  const ctx = action.kind === 'fly' && stage.mode === 'title' ? null : makeCtx(idx, action);
+  const ctxP = ctx ? null : new Promise((resolve) => { advance.ctxReady = () => resolve(makeCtx(idx, action)); });
+  const sceneOf = (c) => (S.rail.prologue ? Promise.resolve(seedScene(c)) : brain.scene(c));
   // 短いお話はAIを使わない。本編は、いまの頭脳（AI か たね）にまかせる
-  const scenePromise = S.rail.prologue ? Promise.resolve(seedScene(ctx)) : brain.scene(ctx);
+  const scenePromise = ctx ? sceneOf(ctx) : ctxP.then(sceneOf);
   const waiting = brain.usesAI && !S.rail.prologue;
   const wasGone = !first && beat() && beat().bird === 'gone';
 
@@ -348,6 +519,7 @@ async function advance(action, first = false) {
     await flight(action.sig, first, scenePromise);
   } else if (action.kind === 'sing') {
     bird.setPose('sing'); chirp();
+    setTimeout(ripple, 450);
     await wait(950);
     bird.setPose('perch');
     if (waiting) showDots();
@@ -360,7 +532,7 @@ async function advance(action, first = false) {
   }
 
   const scene = await scenePromise;
-  await enterScene(idx, scene, ctx, action, wasGone);
+  await enterScene(idx, scene, ctx || (await ctxP), action, wasGone);
 }
 
 async function flight(sig, first, scenePromise) {
@@ -374,16 +546,23 @@ async function flight(sig, first, scenePromise) {
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
   const far = Math.max(W, H) * 0.8;
   drawTrail(bird.x, bird.y - bs * 0.3, bird.x + sig.ux * far * 0.5, bird.y - bs * 0.3 + sig.uy * far * 0.5);
+  // 鳥は、コマのふちをこえて、紙の余白へ出る。前の絵は紙にとけて、通ってきたコマのならびへ入る
+  retirePanel(true);
   await bird.moveTo(bird.x + sig.ux * far, bird.y + sig.uy * far, { dur: 480 + (1 - sig.power) * 380, easing: ease.in });
 
-  // 空へ。ここで、次の場面ができるのを待つ
-  await stage.show({ plate: skyPlate(), tint: S.rail.sky || 'none', html: flightFx(sig.heading) });
-  bird.set(sig.heading > 0 ? -bs : W + bs, H * (sig.dir === 'up' ? 0.62 : sig.dir === 'down' ? 0.24 : 0.44));
+  // タイトルからなら、ここでコマが物語の場所へすべる
+  setMode('game');
+  if (advance.ctxReady) { advance.ctxReady(); advance.ctxReady = null; }
+  // 紙の上を飛ぶ（空の絵は、はさまない）。ここで、次の場面ができるのを待つ
+  const f = stage.frame;
+  stageEl.classList.remove('dark');
+  bird.set(sig.heading > 0 ? -bs : W + bs, f.top + f.side * (sig.dir === 'up' ? 0.66 : sig.dir === 'down' ? 0.3 : 0.48));
   bird.tilt(0);
-  bird.hover(W * 0.5, H * 0.4);
+  bird.hover(f.left + f.side * 0.5, f.top + f.side * 0.46);
+  wind(sig.heading);
   const line = flightLine(sig, first);
   if (line) say([line], { hold: 0 });
-  await Promise.all([wait(first ? 3000 : 2300), scenePromise]);
+  await Promise.all([wait(first ? 1900 : 1400), scenePromise]);
 }
 
 /** 鳥が、場面からいなくなる。to: 'sky' = 飛びさる / 'subject' = 絵の主役（歯車など）のなかへ消える */
@@ -398,10 +577,11 @@ async function leave(to) {
     bird.face(S.subject.x >= bird.x ? 1 : -1);
     await bird.moveTo(S.subject.x, S.subject.y, { dur: 1500, arc: 20, easing: ease.in });
   } else {
-    // 枝（線）は、そのまま残る
+    // 鳥は、コマのふちをこえて、紙の上へ出ていく。枝（線）は、そのあと消える
     const dir = S.heading < 0 ? -1 : 1;
     bird.face(dir); bird.tilt(-16);
     await bird.moveTo(dir > 0 ? W + bs * 1.5 : -bs * 1.5, Math.min(bird.y, H * 0.42) - H * 0.26, { dur: 1400, easing: ease.in });
+    twig.classList.add('off');
   }
   bird.show(false);
   bird.tilt(0);
@@ -418,20 +598,32 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
 
   clearCaption();
   twig.classList.add('off');
-  const view = await stage.show({ plate: cand.plate, tint: scene.tint, zoom: cand.zoom, html });
+  // 飛んできたときは、鳥の入ってくる側のふちから。その場で場面が変わるときは、鳥のいるところから、絵の具がひろがる
+  const f = stage.frame;
+  const from = action.kind === 'fly' ? { x: S.heading > 0 ? 0 : 100, y: 48 }
+    : S.birdHere ? { x: clamp(((bird.x - f.left) / f.side) * 100, 0, 100), y: clamp(((bird.y - bs * 0.3 - f.top) / f.side) * 100, 0, 100) }
+    : { x: 50, y: 50 };
+  retirePanel(false);
+  wind(0);
+  const view = await stage.show({ plate: cand.plate, tint: scene.tint, zoom: cand.zoom, html, from });
   veil.classList.remove('on');
   S.beatIdx = idx;
+  S.thumbs[idx] = stage.thumb();
+  [...steps.children].forEach((li, i) => li.classList.toggle('now', i === idx));
   S.history.push({ title: scene.title, lines: scene.lines, memo: scene.memo, action: action.kind });
   S.recentPlates.push(cand.plate.id);
   S.perch = stage.perchPoint(view, bs);
   S.subject = view.toScreen(view.plate.subject);
+  shadeBird();
 
   // この場面で鳥がいなくなるなら、いつ・どこへ（at = -1 は、はじめからいない）
   const exit = b.exit ? (b.exit[action.kind] || b.exit.any || null) : b.bird === 'gone' ? { at: -1, to: 'subject' } : null;
   // 前の場面で鳥がもう飛びさっていて、この場面でもいなくなるなら、もどってこない
   const absent = action.kind === 'any' && !wasGone && !S.birdHere && !!exit;
   const lands = (!exit || exit.at >= 0) && !absent;
-  const perchKind = b.perch || S.rail.perch;
+  // 部屋の中の絵では、電線ではなく、窓の外からのびる枝に
+  const want = b.perch || S.rail.perch;
+  const perchKind = cand.plate.indoor && want === 'wire' ? 'twig' : want;
   let fledged = null;
   if (lands) {
     bird.show(true);
@@ -442,8 +634,6 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
     S.birdHere = true;
     if (b.extra === 'fledgling') fledged = landFledgling();
   } else if (!wasGone) {
-    // 飛びさるときは、だれもいない枝が残る。絵の奥へ消えるときは、枝も出さない
-    if (exit.to === 'sky') drawPerch(S.perch, perchKind);
     if (!absent) await leave(exit.to);
   }
 
@@ -548,20 +738,38 @@ function showEnding() {
   store.set('toriga.count', count);
   $('ending-count').textContent = `${count}羽めの鳥`;
   $('ending-title').textContent = S.rail.name;
+  // 通ってきたコマを、左から右へならべ、鳥の飛んだ道でつなぐ
   const chain = $('chain');
   chain.innerHTML = '';
   S.history.forEach((h, i) => {
-    const li = document.createElement('li');
-    li.textContent = h.title;
+    const li = document.createElement('li'), pic = document.createElement('i'), name = document.createElement('span');
+    if (S.thumbs[i]) paintThumb(pic, S.thumbs[i]);
+    name.textContent = h.title;
+    li.append(pic, name);
     li.style.setProperty('--i', i);
     chain.append(li);
   });
   $('ending').style.setProperty('--n', S.history.length);
+  steps.classList.remove('on');
+  requestAnimationFrame(() => drawChainPath());
   setPhrases($('ending-deed'), S.rail.deed);
   setPhrases($('ending-echo'), S.rail.echo || 'それでも、何かが動いた。');
   clearCaption();
   $('ending').classList.remove('quick');
   $('ending').hidden = false;
+}
+
+/** 結末の、鳥の飛んだ道: コマの上のふちを、弓なりにわたっていく */
+function drawChainPath(still = false) {
+  const pics = [...$('chain').querySelectorAll('li > i')], box = $('chain-wrap').getBoundingClientRect();
+  if (pics.length < 2) { $('chain-path').innerHTML = ''; return; }
+  const pts = pics.map((el, i) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top - box.top + r.height * (i % 2 ? 0.34 : 0.26) }; });
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    d += ` Q ${((a.x + b.x) / 2).toFixed(1)} ${(Math.min(a.y, b.y) - (b.x - a.x) * 0.22).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+  $('chain-path').innerHTML = `<path pathLength="1"${still ? ' class="still"' : ''} d="${d}"/>`;
 }
 
 // 結末のカードは、ふれると残りがすぐ出る
@@ -583,7 +791,7 @@ const api = {
   birdPos: () => ({ x: bird.x, y: bird.y }),
   birdSize,
   onGrab() { bird.stop(); bird.setPose('held'); setHint(''); demo(false); },
-  // 長押しのあいだ、鳥のまわりの輪がみちていく。みちきると「とどまる」
+  // 長押しのあいだ、鳥の足もとから朱のにじみがひろがる。ひろがりきると「とどまる」
   onHold(on) {
     ring.classList.remove('done');
     ring.style.setProperty('--ring-ms', `${STAY_MS - HOLD_MS}ms`);
@@ -597,7 +805,7 @@ const api = {
   },
   onRelease(r) {
     ring.classList.remove('on');
-    if (r.kind === 'stay') { ring.classList.add('done'); setTimeout(() => ring.classList.remove('done'), 700); }
+    if (r.kind === 'stay') { ring.classList.add('done'); setTimeout(() => ring.classList.remove('done'), 500); }
     const title = S.phase === 'title';
     // 短いお話の最後の場面は、はじいたときだけ先へ進む（巣から飛びたつ）
     const leaving = !title && S.rail.prologue && S.beatIdx === S.rail.beats.length - 1;
@@ -612,9 +820,9 @@ const api = {
     }
     settle(true);
     if (title) titleHint();
-    else if (r.early && !leaving) setHint('もう少し。輪がみちるまで、押しつづける', false, true);
+    else if (r.early && !leaving) setHint('もう少し。にじみがひろがりきるまで、押しつづける', false, true);
     else if (S.rail.prologue) { setHint(beat().hint, false, true); if (leaving) demo(true); }
-    else if (r.early || r.kind === 'weak') setHint(r.early ? 'もう少し。輪がみちるまで、押しつづける' : '鳥をつかんで、飛ばしたいほうへ放す');
+    else if (r.early || r.kind === 'weak') setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : '鳥をつかんで、飛ばしたいほうへ放す');
   },
   onStageTap() {
     if (skipWait) { skipWait(); return; }
@@ -655,14 +863,21 @@ window.addEventListener('keydown', (e) => {
 let resizeTimer = 0;
 function refit() {
   const view = stage.relayout();
-  if (S.phase === 'title') { placeTitleBird(); return; }
-  if (!view || !beat()) return;
+  wind(0);
+  if (!$('ending').hidden) drawChainPath(true);
+  if (S.phase === 'title') { placeTitleBird(); demo(demoEl.classList.contains('on')); return; }
   if (bird.moving || fledgling.moving) { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 200); return; }
+  // 説明のページ: 空のコマのまんなかの枝へ
+  if (S.intro) { S.perch = introPerch(); bird.set(S.perch.x, S.perch.y); drawPerch(S.perch, 'twig'); return; }
+  // はじめの題字（説明のページの前）
+  if (!beat()) { if (stage.mode === 'title' && !titleCard.classList.contains('off')) placeTitleBird(); return; }
+  if (!view) return;
   S.perch = stage.perchPoint(view, birdSize());
   S.subject = view.toScreen(view.plate.subject);
   if (twig.innerHTML && !twig.classList.contains('off')) drawPerch(S.perch, S.perchKind);
   if (S.birdHere && bird.visible) bird.set(S.perch.x, S.perch.y);
   if (S.guest && fledgling.visible) fledgling.set(S.perch.x + S.guest.dx * birdSize(), S.perch.y + S.guest.dy);
+  if (demoEl.classList.contains('on')) demo(true);
 }
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 150); });
 
@@ -719,8 +934,9 @@ function loadText(st) {
 let wasLoading = false;
 brain.onStatus = (st) => {
   const loading = st.state === 'loading';
-  // せまい画面で「とばす」ボタンと並ぶときは、.wide のところを CSS でかくして短くする
-  $('ai-chip-text').innerHTML = loading ? `AI<span class="wide">準備中</span>${pct(st)}` : `<span class="wide">語り：</span>${brain.label}`;
+  // 右上は「語り」の文字と、小さな点（AIなしは輪郭だけ、AIありは塗る）。読みこみ中は、進みぐあいを数字でも
+  $('ai-chip-text').textContent = loading ? `語り${pct(st)}` : '語り';
+  $('ai-chip').setAttribute('aria-label', `語りの設定（いまは、${loading ? 'AIを準備中' : brain.label}）`);
   $('ai-chip').classList.toggle('ai', brain.usesAI);
   $('ai-chip').classList.toggle('loading', loading);
   const bar = $('load-bar');
@@ -757,7 +973,7 @@ async function openSheet() {
       : m.kind === 'builtin' ? 'このブラウザには内蔵AIがありません。'
       : 'このブラウザでは WebGPU が使えないため、動かせません。';
     const more = m.kind === 'builtin' && ok && cap.builtin !== 'available' ? ' はじめて使うときは、ブラウザがモデルを取得します。' : '';
-    return `<label class="mode${ok ? '' : ' off'}"><input type="radio" name="model" value="${m.key}"${ok ? '' : ' disabled'}${m.key === current ? ' checked' : ''}><span><b>${m.label}<i>${m.size}</i>${m.key === cap.best ? '<em>おすすめ</em>' : ''}</b><small>${why}${more}</small></span></label>`;
+    return `<label class="mode${ok ? '' : ' off'}"><input type="radio" name="model" value="${m.key}"${ok ? '' : ' disabled'}${m.key === current ? ' checked' : ''}><span><b>${m.label}<i>${m.size}</i>${m.key === cap.best ? '<em>（おすすめ）</em>' : ''}</b><small>${why}${more}</small></span></label>`;
   }).join('');
   phraseify($('model-list'));
   $('ai-sheet').hidden = false;
@@ -800,17 +1016,19 @@ async function showWelcome() {
 
 // ---------- はじまり ----------
 // ?debug をつけて開くと、コンソールから中身をのぞける（window.toriga）
-if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage, bird, drawPerch };
+if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage, bird, drawPerch, shadeBird };
 
 // カードの説明文も、ことばのまとまりで折り返すようにする
 for (const el of document.querySelectorAll('.card .lead, .card .fine, .card .moves span')) phraseify(el);
 
 async function boot() {
   const saved = store.get('toriga.model', null);
-  // うしろに空と鳥を出しておく
-  await stage.show({ plate: skyPlate(), tint: 'none', html: titleFx() });
+  // まず、題字と鳥と、夜明けの空のコマを出す
+  await stage.show({ plate: dawnPlate(), tint: 'none', html: titleFx() });
   placeTitleBird();
-  if (saved === null) { runIntro(await showWelcome()); return; }
+  drawTitle();
+  // はじめての人には、題字が書かれ、鳥がとまるのを見せてから、AIを使うかをたずねる
+  if (saved === null) { await wait(1700); runIntro(await showWelcome()); return; }
   if (saved !== 'seed') brain.load(saved); // 保存ずみのモデルを、うしろで読みこむ
   if (store.get('toriga.intro', false)) showTitle();
   else runIntro(saved !== 'seed');

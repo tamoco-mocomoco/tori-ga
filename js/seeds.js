@@ -8,15 +8,12 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const f1 = (v) => v.toFixed(1);
 const f2 = (v) => v.toFixed(2);
 const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
-// 座標は画面の % と同じ（0〜100）。縦横の比は画面にあわせて伸び縮みする
+// 座標はコマの中の %（0〜100）。重ね層は、コマにぴったり重なる正方形
 const svg = (inner) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${inner}</svg>`;
 
-/** 小さな鳥ひとつ（群れ用）。羽ばたく「へ」の字 */
-const smallBird = (x, y, s, color, opacity, anim) => {
-  // 重ね層は画面いっぱいに引きのばされるので、縦長・横長の画面でも鳥の形がつぶれないように横幅を直す
-  const k = clamp((globalThis.innerHeight || 1) / (globalThis.innerWidth || 1), 0.55, 1.9);
-  return `<g style="${anim}"><g transform="translate(${f1(x)} ${f1(y)}) scale(${f2(s * k)} ${f2(s)})"><path d="M-2.2 .5 Q-1.1 -1.3 0 0 Q1.1 -1.3 2.2 .5" fill="none" stroke="${color}" stroke-opacity="${f2(opacity)}" stroke-width=".62" stroke-linecap="round" stroke-linejoin="round" style="animation:flap ${f2(R(0.22, 0.4))}s ease-in-out ${f2(-R(0, 0.4))}s infinite alternate"/></g></g>`;
-};
+/** 小さな鳥ひとつ（群れ用）。筆をひとつおいた形: 「へ」の字の両はしを細く、まんなかを太く、塗りで描く */
+const smallBird = (x, y, s, color, opacity, anim) =>
+  `<g style="${anim}"><g transform="translate(${f1(x)} ${f1(y)}) scale(${f2(s)})"><path d="M-2.7 .8Q-1.4 -1.7 0 -.2Q1.4 -1.7 2.7 .8Q1.3 .1 0 1.05Q-1.3 .1 -2.7 .8Z" fill="${color}" fill-opacity="${f2(opacity)}" filter="url(#brush)" style="animation:flap ${f2(R(0.28, 0.5))}s ease-in-out ${f2(-R(0, 0.5))}s infinite alternate"/></g></g>`;
 
 /**
  * 重ね層の部品。p = { sx, sy（主役の位置 %）, bx, by（鳥の位置 %）, heading（1 = 右向き） }
@@ -37,9 +34,10 @@ export const FX = {
 
   glow: (p) => svg(`<g style="animation:pulse ${f1(R(4, 7))}s ease-in-out infinite alternate"><ellipse cx="${f1(p.sx)}" cy="${f1(p.sy)}" rx="12" ry="9" fill="#ffe7b0" fill-opacity=".48" filter="url(#softer)"/></g>`),
 
-  rain: () => svg(`<rect width="100" height="100" fill="#9fb0c4" fill-opacity=".14"/>` + many(54, () => {
-    const x = R(-4, 108);
-    return `<line x1="${f1(x)}" y1="-8" x2="${f1(x - 1.6)}" y2="-2.5" stroke="#eef3f8" stroke-opacity="${f2(R(0.35, 0.7))}" stroke-width=".16" style="animation:fall ${f2(R(0.9, 1.7))}s linear ${f2(-R(0, 2))}s infinite"/>`;
+  // 雨: 線の長さと太さは、ふぞろいに（そろえると、ここだけ線画に見える）
+  rain: () => svg(`<rect width="100" height="100" fill="#9fb0c4" fill-opacity=".12"/>` + many(46, () => {
+    const x = R(-4, 108), len = R(4, 7);
+    return `<line x1="${f1(x)}" y1="-8" x2="${f1(x - len * 0.28)}" y2="${f1(-8 + len)}" stroke="#eef3f8" stroke-opacity="${f2(R(0.25, 0.5))}" stroke-width="${f2(R(0.1, 0.2))}" stroke-linecap="round" style="animation:fall ${f2(R(0.9, 1.7))}s linear ${f2(-R(0, 2))}s infinite"/>`;
   })),
 
   snow: () => svg(many(34, () =>
@@ -72,7 +70,8 @@ export function flockFx(flock, p) {
   const { n, mode, color } = flock;
   const dir = p.heading < 0 ? 'cross-l' : 'cross-r';
   return svg(many(n, (i) => {
-    const s = R(0.6, 1.25), o = R(0.55, 0.95);
+    // 大きさは、主役の鳥の 1/5〜1/3。主役がいちばん濃く見えるよう、不透明度は .55〜.8
+    const s = R(0.7, 1.15), o = R(0.55, 0.8);
     if (mode === 'gather') {
       // 主役のまわりに、輪をえがいて集まる。主役に近いほど密に
       const a = R(0, Math.PI * 2), r = 5 + Math.pow(Math.random(), 0.8) * 30;
@@ -86,13 +85,6 @@ export function flockFx(flock, p) {
     }
     return smallBird(R(6, 94), R(8, 58), s, color, o, `animation:drift ${f1(R(5, 11))}s ease-in-out ${f1(-R(0, 11))}s infinite alternate`);
   }));
-}
-
-/** 飛んでいるあいだの重ね層: 風の流れ */
-export function flightFx(heading = 1) {
-  const anim = heading < 0 ? 'stream-r' : 'stream-l'; // 鳥が右へ飛ぶなら、雲は左へ流れる
-  return svg(many(7, () =>
-    `<ellipse cx="50" cy="${f1(R(8, 92))}" rx="${f1(R(18, 40))}" ry="${f1(R(1.2, 4))}" fill="#fff" fill-opacity="${f2(R(0.3, 0.6))}" filter="url(#softer)" style="animation:${anim} ${f1(R(3.2, 7))}s linear ${f1(-R(0, 7))}s infinite"/>`)) + FX.dust();
 }
 
 /** タイトル画面の重ね層 */

@@ -1,5 +1,5 @@
-// 下絵（plates）: 事前に生成して同梱した、淡い水彩調の絵。
-// 1つの場面につき2枚ずつあり、どちらを使うか・どう切り取るか・どんな色味にするかは毎回変わる。
+// 下絵（plates）: 事前に生成して同梱した、淡い水彩調の絵。紙の上の正方形の「コマ」に、まるごとおさめて見せる。
+// 1つの場面につき2枚ずつあり、どちらを使うか・どれだけ寄るか・どんな色味にするかは毎回変わる。
 // 生成のしかたは tools/plates.md を参照。
 //
 // 書式: id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれているか（AIが下絵を選ぶ手がかり）
@@ -10,10 +10,12 @@ mado-1a | .62 .62 | .35 .36 | 中庭の一本の裸木。奥の壁に、淡く�
 mado-1b | .31 .76 | .60 .42 | 光る大きな窓の奥に、座っている子どもの小さな後ろ姿。右に裸木
 mado-2a | .57 .72 | .30 .40 | 窓ぎわに、外を見る子どもの横顔。青い窓ガラス
 mado-2b | .50 .60 | .72 .42 | 部屋の中から見た大きな窓。ガラスごしに外の木々。人影はない | in
-mado-3a | .25 .70 | .62 .42 | 窓ぎわの椅子に座って、外を見ている子ども。窓の外に細い枝 | in
-mado-4a | .56 .68 | .30 .35 | 窓ガラスに両手をついて外を見る子ども。若葉の緑と、明るい光
-mado-4b | .66 .65 | .30 .48 | 窓から若葉の枝へ手をのばす子ども。緑があふれる
-mado-5b | .45 .80 | .30 .40 | 外に立って、花の咲く木を見上げる子ども。淡い桃色の空
+mado-3a | .40 .50 | .62 .40 | 部屋の中から見た窓。雨にけむる外に、細い枝。人影はない | in
+mado-3b | .45 .55 | .64 .34 | 部屋の中から見た大きな窓。くもったガラスのむこうに、木の枝。人影はない | in
+mado-4a | .34 .72 | .62 .40 | あけた窓のふちに座って、外へ手をのばす小さな子ども。若葉の緑 | in
+mado-4b | .45 .52 | .33 .30 | 若葉の枝がのぞく、明るい窓。ゆれるカーテン。人影はない | in
+mado-5a | .43 .83 | .30 .36 | 花の咲く木の下に立って、見上げる小さな子ども。淡い桃色の春
+mado-5b | .74 .52 | .34 .38 | 淡い桃色の花をつけた木。春のもや。人影はない
 haguruma-1a | .28 .42 | .72 .30 | にごった川と中州。遠くに、煙をはく工場の煙突
 haguruma-1b | .60 .42 | .25 .28 | 茶色くにごった川。むこう岸に、煙突のならぶ工場
 haguruma-2a | .72 .55 | .40 .35 | 水につかった、葉のない林。枯れた木が立ちつくす
@@ -77,8 +79,8 @@ kokkyo-3a | .50 .65 | .50 .25 | 壁のむこうの家なみ。夕ぐれの空
 kokkyo-3b | .55 .78 | .40 .28 | 同じような屋根がならぶ村
 kokkyo-4a | .50 .45 | .40 .60 | 夜の針金の柵。雪と、遠い灯り
 kokkyo-4b | .85 .60 | .35 .52 | 夜の柵と、むこうがわの灯り
-kokkyo-5a | .50 .65 | .25 .25 | 壁に絵をかく子ども。壁に、赤い花
-kokkyo-5b | .47 .65 | .75 .25 | 壁に手をあてて、絵をかく子ども
+kokkyo-5a | .66 .80 | .30 .34 | 高い壁の前に立つ、小さな子ども。壁のむこうに、桃色の空
+kokkyo-5b | .30 .76 | .68 .48 | 壁の手前の野原に、桃色の花が数本。人影はない
 kodama-1a | .25 .62 | .68 .52 | 夜の部屋。机と、うつむいて座る人 | in
 kodama-1b | .76 .66 | .50 .68 | 夜の窓のそばで、机に向かう人 | in
 kodama-2a | .45 .62 | .30 .25 | 灯りの下の机。カップと、ひらいた本 | in
@@ -86,7 +88,7 @@ kodama-2b | .70 .58 | .25 .22 | 灯りの下の机。カップと、ノートと
 kodama-3a | .62 .55 | .30 .38 | 朝の部屋。机と、窓ぎわの鉢植え | in
 kodama-3b | .55 .58 | .25 .30 | 窓ぎわの机に、鉢植えがならぶ | in
 kodama-4a | .62 .52 | .25 .28 | 灯りの下で、手紙を書く人 | in
-kodama-4b | .40 .55 | .25 .22 | 便せんに向かって、ペンをとる人 | in
+kodama-4b | .50 .50 | .13 .24 | 夜の部屋。机の上の小さな灯りと、ひろげた便せん。左に、明るい窓。人影はない | in
 kodama-5a | .65 .55 | .30 .25 | あいた扉と、朝の光。だれもいない部屋 | in
 kodama-5b | .42 .50 | .60 .25 | あいた扉から、朝の光がさす部屋 | in
 todai-1a | .75 .30 | .69 .165 | 嵐の岬。灯の消えた灯台と、荒れた海
@@ -112,8 +114,8 @@ watari-1a | .37 .68 | .70 .35 | 雪の残る川べりの木と、人かげ
 watari-1b | .50 .72 | .64 .30 | 雪どけの川と、はだかの木
 watari-2a | .45 .62 | .18 .20 | 窓ぎわの机と、ひらいたノート | in
 watari-2b | .55 .68 | .82 .32 | 古い部屋の机と、ノート | in
-watari-3a | .32 .66 | .40 .30 | 教室の大きな窓。紙に線をひく子ども | in
-watari-3b | .50 .72 | .27 .30 | 窓ぎわの机で、線をひく子ども | in
+watari-3a | .50 .55 | .40 .30 | 教室の大きな窓。ガラスのむこうに、細い木々。人影はない | in
+watari-3b | .42 .62 | .30 .28 | 教室の窓と、外の一本の木。淡い緑の光。人影はない | in
 watari-4a | .38 .52 | .72 .25 | 夕ぐれの公民館。窓の灯
 watari-4b | .40 .58 | .22 .28 | 灯のともる建物と、冬の木
 watari-5a | .60 .88 | .30 .35 | 春の川べり。木の下のふたり
@@ -150,12 +152,12 @@ kotoba-1b | .25 .68 | .45 .25 | だれもいない教室。窓の外の木 | in
 kotoba-2a | .56 .60 | .40 .28 | 窓辺の机に、ひらいたノート | in
 kotoba-2b | .55 .55 | .48 .22 | 窓ぎわの机と、二冊のノート | in
 kotoba-3a | .60 .75 | .66 .45 | 校庭の木のそばに立つ子どもたち
-kotoba-3b | .50 .75 | .62 .28 | 窓辺でノートをのぞきこむ、ふたり | in
+kotoba-3b | .60 .80 | .50 .30 | 大きな窓の前に、ならんで立つ小さな子どもたち。窓の外に大きな木 | in
 kotoba-4a | .40 .75 | .42 .42 | 大きな木の根もとにすわる子
 kotoba-4b | .66 .75 | .30 .45 | 木の下にならぶ、ふたり
 kotoba-5a | .50 .85 | .30 .42 | 朝もやの校門
 kotoba-5b | .55 .85 | .70 .42 | 校門のまえで手をあげる子
-maboroshi-1a | .60 .60 | .42 .47 | 夜の部屋。光る画面にむかう人 | in
+maboroshi-1a | .56 .78 | .42 .42 | 夜のもや。ぼんやりと光るものの前に、小さな人影 | in
 maboroshi-1b | .50 .72 | .51 .40 | 暗い部屋の、大きな画面 | in
 maboroshi-2a | .50 .55 | .40 .28 | かさなる、青白い画面 | in
 maboroshi-2b | .40 .50 | .58 .30 | 線でつながる、いくつもの画面 | in
@@ -178,21 +180,14 @@ export const TINTS = {
   warm: 'sepia(.16) saturate(1.08) brightness(1.03)',
   cool: 'saturate(.82) hue-rotate(-6deg) brightness(1.02)',
   pale: 'saturate(.7) brightness(1.07) contrast(.94)',
-  dusk: 'sepia(.34) saturate(1.15) hue-rotate(-14deg) brightness(.95)',
-  night: 'saturate(.6) hue-rotate(14deg) brightness(.72) contrast(1.05)',
+  dusk: 'sepia(.22) saturate(1) hue-rotate(-8deg) brightness(.95)',
+  night: 'saturate(.7) hue-rotate(14deg) brightness(.84) contrast(1.03)',
   grey: 'saturate(.3) brightness(1.02) contrast(.97)',
 };
+/** 色味ごとの、明るさの変わり方（鳥の重ね方を決めるのに使う） */
+export const TINT_LIGHT = { warm: 1.03, cool: 1.02, pale: 1.07, dusk: 0.95, night: 0.84, grey: 1.02 };
 
 const num = (s) => s.trim().split(/\s+/).map(Number);
-
-// 画面の形によって、鳥のとまる位置を変える絵。いつもの位置だと、鳥が人の体のそばに来てしまう絵に指定する。
-//   wide: 横長の画面（PC、横向きのスマホ）で使う位置
-//   low:  そのうち、高さの低い画面（横向きのスマホ。絵が横長の帯に切りとられる）で使う位置。なければ wide
-const ALT_PERCH = {
-  'eki-5b': { wide: [.24, .40] }, // ふたりの頭のあいだ → 左の壁から、アーチの中へのびる枝
-  'kodama-4b': { wide: [.72, .40], low: [.72, .30] }, // 人の頭のうしろ → 灯りのかさのふち
-};
-const pt = (a) => (a ? { x: a[0], y: a[1] } : null);
 
 export const PLATES = new Map();
 for (const row of TABLE.trim().split('\n')) {
@@ -200,8 +195,7 @@ for (const row of TABLE.trim().split('\n')) {
   if (!id) continue;
   const [sx, sy] = num(subject), [px, py] = num(perch);
   // indoor: 部屋の中の絵。雨や雪の重ね層は使わない（室内に降って見えるため）
-  const alt = ALT_PERCH[id] || {};
-  PLATES.set(id, { id, subject: { x: sx, y: sy }, perch: { x: px, y: py }, perchWide: pt(alt.wide), perchLow: pt(alt.low), desc, indoor: where === 'in', src: `img/plates/${id}.jpg` });
+  PLATES.set(id, { id, subject: { x: sx, y: sy }, perch: { x: px, y: py }, desc, indoor: where === 'in', src: `img/plates/${id}.jpg` });
 }
 
 export const plateById = (id) => PLATES.get(id);
@@ -224,6 +218,11 @@ export function skyPlate(hour = new Date().getHours()) {
   const list = [...PLATES.values()].filter((p) => p.id.startsWith(`sky-${kind}`));
   const pool = list.length ? list : [...PLATES.values()].filter((p) => p.id.startsWith('sky-'));
   return pool[Math.floor(Math.random() * pool.length)];
+}
+/** タイトルのコマに入れる、夜明けの空 */
+export function dawnPlate() {
+  const list = [...PLATES.values()].filter((p) => p.id.startsWith('sky-dawn'));
+  return list.length ? list[Math.floor(Math.random() * list.length)] : skyPlate();
 }
 export const skyTint = (hour = new Date().getHours()) => (hour >= 19 || hour < 5 ? 'night' : hour >= 16 ? 'dusk' : 'none');
 

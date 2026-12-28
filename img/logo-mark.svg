@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -4 352 130" role="img" aria-label="tori-ga">
+  <title>tori-ga</title>
+  <filter id="ink-hand" filterUnits="userSpaceOnUse" x="-12" y="-8" width="364" height="128" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feGaussianBlur in="shape" stdDeviation=".3" result="soft"/>
+    <feGaussianBlur in="shape" stdDeviation="1.6" result="b"/>
+    <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".3"/></feComponentTransfer>
+    <feMerge><feMergeNode in="bleed"/><feMergeNode in="soft"/></feMerge>
+  </filter>
+  <g fill="none" stroke="#4A4340" stroke-linecap="round" stroke-linejoin="round" filter="url(#ink-hand)">
+    <path stroke-width="4.6" opacity="0.9" d="M14 10V60Q14 76 30 76"/>
+    <path stroke-width="3.4" opacity="0.78" d="M3 28H27"/>
+    <circle stroke-width="4.2" opacity="0.9" cx="66" cy="52" r="24" transform="rotate(-90 66 52)"/>
+    <path stroke-width="4.4" opacity="0.9" d="M106 28V76"/>
+    <path stroke-width="3.4" opacity="0.8" d="M106 50A22 22 0 0 1 120.5 29.3"/>
+    <path stroke-width="4.6" opacity="0.88" d="M134 28V76"/>
+    <circle stroke-width="4.0" opacity="0.9" cx="246" cy="52" r="24" transform="rotate(-90 246 52)"/>
+    <path stroke-width="4.4" opacity="0.82" d="M270 28V82C270 96 260 103 246 103C237 103 230 100 225 95"/>
+    <circle stroke-width="4.2" opacity="0.9" cx="308" cy="52" r="24" transform="rotate(-90 308 52)"/>
+    <path stroke-width="4.6" opacity="0.78" d="M332 28V76"/>
+    <circle cx="134" cy="13" r="3.2" fill="#4A4340" stroke="none" opacity=".9"/>
+  </g>
+  <filter id="logo-wet" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="wob"/>
+    <feDisplacementMap in="SourceGraphic" in2="wob" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feGaussianBlur in="shape" stdDeviation=".3" result="soft"/>
+    <feGaussianBlur in="shape" stdDeviation="1.6" result="b"/>
+    <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".3"/></feComponentTransfer>
+    <feMerge><feMergeNode in="bleed"/><feMergeNode in="soft"/></feMerge>
+  </filter>
+  <g filter="url(#logo-wet)" transform="translate(153 30) rotate(-8 25 19) scale(.72)">
+    <path d="M22 39L3 47L7.5 41L2 37.5L20 32Z" fill="#C9432F"/>
+    <path d="M30 30Q14 12 0 14Q14 24 26 36Z" fill="#C9432F"/>
+    <ellipse cx="34" cy="34" rx="17.5" ry="11.5" transform="rotate(-12 34 34)" fill="#E2573C"/>
+    <path d="M38 30Q32 6 16 -2Q22 16 28 36Z" fill="#D94E36"/>
+    <circle cx="50" cy="22" r="9.2" fill="#E2573C"/>
+    <path d="M58 19.5L65.5 23L58 25.6Z" fill="#C98F3E"/>
+    <circle cx="52.8" cy="20.4" r="1.5" fill="#2E2622"/>
+  </g>
+</svg>

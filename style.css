@@ -1,10 +1,16 @@
 :root {
-  --paper: #F4F0E8;
+  --paper: #F4F0E8;      /* 紙 */
+  --paper-top: #FBF8F2;  /* 紙の上に重ねる紙（カード・お知らせ） */
   --ink: #4A4340;
-  --ink-soft: #7A706A;
-  --bird: #E2573C;
-  --bs: clamp(64px, 9vmin + 22px, 104px); /* 鳥の大きさ */
+  --ink-soft: #6A615B;
+  --bird: #E2573C;       /* 朱は、鳥と、鳥のしたことだけに使う */
+  --bs: 80px;            /* 鳥の大きさ。コマの一辺から js/stage.js が決める */
   --serif: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  /* 手で引いた下線（文字のボタンと、練習の案内に使う） */
+  --line-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.4C18 1.6 34 4.6 52 3.1S92 1.9 119 3.3' fill='none' stroke='%234A4340' stroke-width='1.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --line-bird: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.4C18 1.6 34 4.6 52 3.1S92 1.9 119 3.3' fill='none' stroke='%23E2573C' stroke-width='1.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  /* コマのふち: 絵の具のぬりのこしのように、少しゆらす */
+  --panel-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cfilter id='w' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' seed='6' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='8' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='.6'/%3E%3C/filter%3E%3Crect x='5' y='5' width='390' height='390' rx='2' fill='%23fff' filter='url(%23w)'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -22,7 +28,7 @@ body {
 button, input, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
-/* ---------- 舞台 ---------- */
+/* ---------- 舞台: 紙と、その上のコマ ---------- */
 #stage {
   position: fixed; inset: 0;
   overflow: hidden;
@@ -30,13 +36,37 @@ button, input, select { font: inherit; color: inherit; }
   cursor: default;
   background: var(--paper);
 }
+/* コマ: 下絵をおさめる正方形。場所と大きさ（--fx --fy --fs）は js/stage.js が決める。
+   影・角丸・ぼかしは使わない */
+#panel {
+  position: absolute; left: var(--fx, 16px); top: var(--fy, 64px); width: var(--fs, 300px); height: var(--fs, 300px);
+  z-index: 1; overflow: hidden;
+  -webkit-mask: var(--panel-edge) center / 100% 100% no-repeat;
+  mask: var(--panel-edge) center / 100% 100% no-repeat;
+}
+/* コマの 8px 外がわの、えんぴつの線。絵のないあいだも、紙の上にのこる */
+#frame-line {
+  position: absolute; left: calc(var(--fx, 16px) - 8px); top: calc(var(--fy, 64px) - 8px);
+  width: calc(var(--fs, 300px) + 16px); height: calc(var(--fs, 300px) + 16px);
+  z-index: 2; pointer-events: none; overflow: visible;
+}
+#frame-line rect { fill: none; stroke: var(--ink); stroke-width: 1px; opacity: .3; vector-effect: non-scaling-stroke; }
+/* タイトルから物語へ移るとき、コマは紙の上をすべって場所をかえる */
+body.glide #panel, body.glide #frame-line { transition: left .8s ease, top .8s ease, width .8s ease, height .8s ease; }
+
+/* 絵の具が、鳥の入ってくる側（--rx --ry）からひろがって、場面が現れる */
+@property --r { syntax: '<percentage>'; inherits: false; initial-value: 130%; }
 .layer {
   position: absolute; inset: 0;
   opacity: 0;
-  transition: opacity 1.4s ease;
+  transition: opacity .7s ease;
   overflow: hidden;
+  -webkit-mask-image: radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), #000 calc(var(--r) - 22%), transparent var(--r));
+  mask-image: radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), #000 calc(var(--r) - 22%), transparent var(--r));
 }
 .layer.on { opacity: 1; }
+.layer.reveal { animation: spread 1.3s cubic-bezier(.25, .6, .3, 1) both; transition-duration: .25s; }
+@keyframes spread { from { --r: 0%; } to { --r: 130%; } }
 .plate {
   position: absolute; left: 0; top: 0;
   max-width: none;
@@ -45,7 +75,7 @@ button, input, select { font: inherit; color: inherit; }
   transition: filter 2.4s ease;
   pointer-events: none;
 }
-@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.05); } }
 .fx {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
@@ -54,31 +84,57 @@ button, input, select { font: inherit; color: inherit; }
   pointer-events: none;
   color-scheme: light;
 }
-/* 紙の粒と、ふちのかすみ。下絵と重ね層をひとつの絵にまとめる */
-#paper {
-  position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(244, 240, 232, .55) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .27  0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-}
-#twig, #trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-#twig { z-index: 4; transition: opacity .7s ease; }
-#twig.off { opacity: 0; }
-#twig path { fill: none; stroke: #6B5F58; stroke-linecap: round; }
-#trail { z-index: 4; }
-#trail path { fill: none; stroke: var(--bird); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; filter: blur(1.5px); }
-#trail.show path { opacity: .28; }
-#trail.fade path { opacity: 0; transition: opacity 1.6s ease; }
-
+/* 「とどまる」で時間が流れるあいだ、コマがいちど白くかすむ */
 #veil {
-  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: var(--paper);
   opacity: 0;
   transition: opacity .9s ease;
 }
-#veil.on { opacity: .93; }
+#veil.on { opacity: .9; }
 #veil.slow { transition-duration: 1.8s; }
+/* 紙の粒。紙も、コマの絵も、同じ粒の上にある */
+#paper {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .27  0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+/* 場面を出るとき、絵は小さくなって、通ってきたコマのならびへ入る */
+.panel-ghost {
+  position: fixed; z-index: 9; pointer-events: none; overflow: hidden;
+  background-repeat: no-repeat;
+  transform-origin: 0 0;
+  -webkit-mask: var(--panel-edge) center / 100% 100% no-repeat;
+  mask: var(--panel-edge) center / 100% 100% no-repeat;
+}
+
+#twig, #trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#twig { z-index: 4; transition: opacity .7s ease; }
+#twig.off { opacity: 0; }
+#twig .wood { fill: #6B5F58; }
+#twig .wire { fill: none; stroke: #6B5F58; stroke-linecap: round; }
+#trail { z-index: 4; }
+/* 飛んだあとの線: はじいた向きに、ゆるく弓なり。先はかすれる */
+#trail path { fill: none; stroke: var(--bird); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; filter: blur(1.2px); }
+#trail.show path { opacity: .3; }
+#trail.fade path { opacity: 0; transition: opacity 1.6s ease; }
+
+/* ---------- 通ってきたコマのならび ---------- */
+#steps {
+  position: fixed; left: var(--sx, 16px); top: var(--sy, 0); z-index: 9;
+  list-style: none; margin: 0; padding: 0; display: flex; gap: 6px;
+  pointer-events: none;
+  opacity: 0; transition: opacity .8s ease;
+}
+#steps.on { opacity: 1; }
+#steps li {
+  position: relative; width: var(--step, 28px); height: var(--step, 28px); overflow: hidden;
+  border: 1px solid rgba(74, 67, 64, .3); border-radius: 1px;
+}
+#steps li.now { border-color: rgba(74, 67, 64, .62); }
+#steps li i { position: absolute; inset: 0; background-repeat: no-repeat; opacity: 0; transition: opacity .5s ease; }
+#steps li.done { border-color: transparent; }
+#steps li.done i { opacity: 1; }
 
 /* ---------- 鳥 ---------- */
 .bird {
@@ -86,7 +142,12 @@ button, input, select { font: inherit; color: inherit; }
   pointer-events: none;
   transition: opacity .7s ease;
   will-change: transform;
+  /* 明るい絵と紙の上では、下の色と紙の粒をすかす（紙に描いた絵に見せる） */
+  mix-blend-mode: multiply;
 }
+/* 夜の色味と暗い絵の上では、ふつうに重ねる（すかすと、沈んでしまう） */
+#stage.dark .bird { mix-blend-mode: normal; }
+#stage.dark .bird-inner { opacity: .92; }
 .bird.gone { opacity: 0; }
 .bird-inner {
   position: absolute;
@@ -96,8 +157,6 @@ button, input, select { font: inherit; color: inherit; }
   transform: scaleX(var(--face, 1)) rotate(var(--tilt, 0deg));
   transform-origin: 45% 81%;
   transition: transform .25s ease;
-  /* 影はつけない。紙の上に置いた物ではなく、紙に描いた絵に見せる */
-  opacity: .94;
 }
 .bird-inner svg { display: block; width: 100%; height: auto; overflow: visible; }
 .bird .wings, .bird .head, .bird .beak-low, .bird .bird-body { transform-box: view-box; }
@@ -120,176 +179,192 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes peek { 0%, 62%, 78%, 100% { transform: rotate(0); } 66%, 74% { transform: rotate(-9deg); } }
 @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.6); } }
 @keyframes puff { from { transform: scale(1); } to { transform: scale(1.05, 1.03); } }
+/* 若い鳥（「種」の結末で、となりにとまる） */
+.bird.small { z-index: 5; }
+/* すずめ: 同じ形の鳥を、茶色く */
+.bird.sparrow .bird-inner { filter: grayscale(.5) sepia(.45) brightness(.85); }
+.bird.small .bird-inner { width: calc(var(--bs) * .6); left: calc(var(--bs) * -.27); top: calc(var(--bs) * -.39); }
 
-/* 鳴き声（小さな弧が浮かんで消える） */
+/* 鳴き声: 筆の点が3つ、上へ流れて消える */
 #notes { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 .note {
-  position: absolute; width: 14px; height: 14px; margin: -7px;
-  border: 2px solid var(--bird); border-color: var(--bird) transparent transparent transparent;
-  border-radius: 50%;
+  position: absolute; width: 7px; height: 5px; margin: -3px;
+  background: var(--bird); border-radius: 60% 40% 55% 45% / 55% 45% 60% 40%;
+  filter: blur(.4px);
   opacity: 0;
   animation: note 1.3s ease-out forwards;
 }
 @keyframes note {
-  0% { opacity: 0; transform: translate(0, 0) scale(.5) rotate(var(--r)); }
-  25% { opacity: .75; }
-  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.9) rotate(var(--r)); }
+  0% { opacity: 0; transform: translate(0, 0) scale(.6) rotate(var(--r)); }
+  25% { opacity: .7; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.5) rotate(var(--r)); }
 }
+/* 鳴き声がとどいた先で、絵の具がひとしずく にじむ */
+.ripple {
+  position: absolute; z-index: 4; pointer-events: none; border-radius: 50%;
+  width: calc(var(--bs) * 1.2); height: calc(var(--bs) * 1.2); margin: calc(var(--bs) * -.6);
+  background: radial-gradient(circle, rgba(255, 253, 246, .5) 0%, rgba(255, 253, 246, .25) 45%, rgba(255, 253, 246, 0) 70%);
+  opacity: 0; animation: ripple 1.1s ease-out forwards;
+}
+@keyframes ripple { 0% { opacity: 0; transform: scale(.3); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
 
-/* 長押しの輪 */
-/* 長押しの輪: 押しているあいだ、朱色の線が鳥のまわりを一周する。みちきると「とどまる」 */
+/* 長押し: 押しているあいだ、鳥の足もとから朱のにじみがひろがる。ひろがりきると「とどまる」 */
 #ring {
   position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; overflow: visible;
   width: calc(var(--bs) * 1.7); height: calc(var(--bs) * 1.7);
   margin: calc(var(--bs) * -1.17) 0 0 calc(var(--bs) * -.85);
-  opacity: 0; transform: rotate(-90deg);
-}
-#ring circle { fill: none; stroke-linecap: round; }
-#ring .ring-bg { stroke: rgba(251, 248, 242, .9); stroke-width: 7; }
-#ring .ring-fg { stroke: var(--bird); stroke-width: 4; stroke-dasharray: 100; stroke-dashoffset: 100; }
-#ring.on { opacity: 1; transition: opacity .15s ease; }
-#ring.on .ring-fg { animation: ring-fill var(--ring-ms, 700ms) linear forwards; }
-@keyframes ring-fill { to { stroke-dashoffset: 0; } }
-#ring.done { opacity: 0; transform: rotate(-90deg) scale(1.3); transition: opacity .6s ease, transform .6s ease; }
-#ring.done .ring-fg { stroke-dashoffset: 0; }
-
-/* はじき方の見本: 指のあとが鳥から動いて、放れる */
-#demo { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
-#demo.on { opacity: 1; }
-#demo i {
-  position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%;
-  border: 2px solid rgba(74, 67, 64, .55); background: rgba(251, 248, 242, .55);
   opacity: 0;
 }
-#demo.on i { animation: demo 2.8s ease-in-out infinite; }
+#ring .ring-edge { fill: none; stroke: var(--ink); stroke-width: 1px; opacity: .3; vector-effect: non-scaling-stroke; }
+#ring .ring-wash { fill: var(--bird); opacity: .2; transform-box: fill-box; transform-origin: 50% 68%; transform: scale(0); }
+#ring.on { opacity: 1; transition: opacity .15s ease; }
+#ring.on .ring-wash { animation: ring-fill var(--ring-ms, 700ms) cubic-bezier(.3, .5, .6, 1) forwards; }
+@keyframes ring-fill { to { transform: scale(1); } }
+#ring.done { opacity: 0; transition: opacity .4s ease; }
+#ring.done .ring-wash { transform: scale(1); }
+
+/* はじき方の見本: 鳥から右上へ、えんぴつの点線の弧がのびる */
+#demo {
+  position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; overflow: visible;
+  width: calc(var(--bs) * 1.6); height: calc(var(--bs) * 1.1);
+  margin: calc(var(--bs) * -1.5) 0 0 calc(var(--bs) * .35);
+  opacity: 0; transition: opacity .5s ease;
+}
+#demo path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
+#demo .arc { stroke-dasharray: .1 8; }
+#demo.on { opacity: 1; animation: demo 3.2s ease-in-out infinite; }
 @keyframes demo {
-  0%, 12% { opacity: 0; transform: translate(0, 0) scale(1.25); }
-  24% { opacity: 1; transform: translate(0, 0) scale(.9); }
-  58% { opacity: 1; transform: translate(calc(var(--bs) * 1.25), calc(var(--bs) * -.8)) scale(.9); }
-  70%, 100% { opacity: 0; transform: translate(calc(var(--bs) * 1.5), calc(var(--bs) * -.96)) scale(1.3); }
+  0%, 8% { clip-path: inset(-20% 100% -20% 0); opacity: 1; }
+  45%, 78% { clip-path: inset(-20% -20% -20% 0); opacity: 1; }
+  92%, 100% { clip-path: inset(-20% -20% -20% 0); opacity: 0; }
 }
 
 /* ---------- タイトル ---------- */
 #title-card {
-  position: fixed; left: 0; right: 0; top: clamp(48px, 15vh, 150px);
-  text-align: center; pointer-events: none; z-index: 10;
-  transition: opacity 1.2s ease, transform 1.6s ease;
+  position: fixed; left: var(--lx, 0); width: var(--lw, 100%); top: var(--ly, 72px);
+  text-align: center; pointer-events: none; z-index: 5;
+  transition: opacity 1s ease, transform 1.4s ease;
 }
-#title-card.off { opacity: 0; transform: translateY(-14px); }
+#title-card.off { opacity: 0; transform: translateY(-10px); }
 #title-card h1 { margin: 0; font-size: 0; line-height: 0; }
-/* ロゴ: 細い線の文字と、ハイフンのところを飛ぶ鳥。幅でも高さでも、鳥や見本の丸にかからない大きさにする */
+/* 題字: 手で引いた、細い線の文字。線の太さ（--w）と濃さ（--o）は、線ごとに少しずつちがう */
 .logo {
   display: block; margin: 0 auto; overflow: visible;
-  width: clamp(200px, min(64vw, 62vh), 440px); height: auto;
+  width: var(--logo-w, 300px); height: auto;
   color: var(--ink);
 }
-.logo .ink { fill: none; stroke: currentColor; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
-.logo .ink > * { stroke-dasharray: 1 3; }
-.logo .dot { fill: currentColor; }
-.logo .mark { transform-box: fill-box; transform-origin: center; }
-/* 題字が出るたびに、線を書いて、さいごに鳥が飛んでくる */
-#title-card:not(.off) .logo .ink > * { animation: logo-draw .9s cubic-bezier(.6, 0, .3, 1) both; animation-delay: calc(var(--i) * 80ms + 250ms); }
-#title-card:not(.off) .logo .dot { animation: logo-dot .5s ease both; animation-delay: 900ms; }
-#title-card:not(.off) .logo .mark { animation: logo-fly 1.3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: 1050ms; }
+.logo .ink { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.logo .ink > * { stroke-width: var(--w, 4.2); opacity: var(--o, .9); stroke-dasharray: 1 3; }
+.logo .ink > .dot { fill: currentColor; stroke: none; }
+/* はじめて題字が出るときだけ、線を順に書く（2回めからは、文字は出たまま） */
+#title-card.draw:not(.off) .logo .ink > * { animation: logo-draw .9s cubic-bezier(.6, 0, .3, 1) both; animation-delay: calc(var(--i) * 80ms + 250ms); }
+#title-card.draw:not(.off) .logo .ink > .dot { animation: logo-dot .5s ease both; animation-delay: 900ms; }
+#title-card.draw:not(.off) .tag { animation: fade 1s ease 1.2s both; }
 /* 書きはじめは、線の丸い先が見えないところ（1 より少し先）から */
 @keyframes logo-draw { from { stroke-dashoffset: 1.12; } to { stroke-dashoffset: 0; } }
-@keyframes logo-dot { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@keyframes logo-fly { from { opacity: 0; transform: translate(-70%, 60%) rotate(14deg); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  #title-card:not(.off) .logo .ink > *, #title-card:not(.off) .logo .dot, #title-card:not(.off) .logo .mark { animation: none; }
-}
+@keyframes logo-dot { from { opacity: 0; transform: translateY(-4px); } to { opacity: .9; transform: none; } }
+.tag { margin: 14px 0 0; font-size: 14px; letter-spacing: .3em; text-indent: .3em; line-height: 1.6; color: var(--ink-soft); }
+body.spread:not(.low) .tag { font-size: 16px; margin-top: 18px; }
 
-/* スマホを横にしたとき（高さの低い画面）: ロゴを小さく、上へ寄せて、鳥や見本の丸と重ならないようにする */
-@media (max-height: 480px) {
-  #title-card { top: clamp(12px, 5vh, 24px); }
-  /* 幅がせまいとき（小さいスマホの横向き）は、右上のボタンにかからないよう、幅にも合わせて小さくする */
-  .logo { width: clamp(118px, min(55vh, 23.6vw), 236px); }
-}
-
-/* ---------- 上のボタン ---------- */
+/* ---------- 上のボタン: 紙の上の文字 ---------- */
 #top {
-  position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
-  display: flex; gap: 8px; z-index: 12;
+  position: fixed; top: max(2px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  display: flex; gap: 2px; z-index: 12;
 }
-.chip, .icon-btn {
-  appearance: none; border: 1px solid rgba(74, 67, 64, .18);
-  background: rgba(250, 247, 241, .72);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  border-radius: 999px; height: 36px; padding: 0 14px;
-  font-size: 13px; letter-spacing: .08em; color: var(--ink-soft);
-  cursor: pointer;
-  display: inline-flex; align-items: center; gap: 8px;
+.chip {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  position: relative; height: 44px; padding: 0 10px;
+  font-size: 13px; letter-spacing: .2em; color: rgba(74, 67, 64, .72);
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
 }
-.icon-btn { width: 36px; padding: 0; justify-content: center; }
-.chip-dot { width: 7px; height: 7px; border-radius: 50%; background: #B9AFA6; }
-.chip.ai .chip-dot { background: var(--bird); }
-.chip:focus-visible, .icon-btn:focus-visible, .primary:focus-visible, .ghost:focus-visible, .close-btn:focus-visible { outline: 2px solid var(--bird); outline-offset: 2px; }
+/* AIを使っているしるし: 小さな点。AIなしは輪郭だけ、AIありは塗る */
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--ink); opacity: .7; }
+.chip.ai .chip-dot { background: var(--ink); }
+.chip.loading .chip-dot { background: var(--ink); animation: wait .8s ease-in-out infinite alternate; }
+.chip .narrow { display: none; }
+#skip-btn { position: fixed; top: max(2px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); z-index: 12; }
+/* 見開きでは、コマにかからないよう、語りの段の左上に */
+body.spread #skip-btn { left: calc(var(--tx) - 12px); }
+/* キーボードで選んだときは、えんぴつの下線 */
+.chip:focus-visible, .primary:focus-visible, .ghost:focus-visible, .close-btn:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--ink); }
+/* AIの読みこみ: 「語り」の下の、えんぴつの線を、進んだぶんだけ墨色でなぞる */
+#load-bar {
+  position: absolute; left: 10px; bottom: 9px; width: 48px; height: 1.5px;
+  background: rgba(74, 67, 64, .2);
+  opacity: 0; transition: opacity .6s ease; pointer-events: none;
+}
+#load-bar.on { opacity: 1; }
+#load-bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .4s ease; }
+#load-bar.wait i { width: 100% !important; animation: wait 1.2s ease-in-out infinite alternate; }
+@keyframes wait { from { opacity: .2; } to { opacity: .8; } }
 
-/* ---------- 語り ---------- */
+/* ---------- 語り: コマの外の、紙の上に書く ---------- */
 #caption {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  /* 下は、ヒントの帯のぶんをあけておく。帯が2行になったら、そのぶん上へ寄せる（--hint-top は main.js が入れる） */
-  padding: 18vh 20px max(76px, calc(env(safe-area-inset-bottom) + 68px), calc(var(--hint-top, 0px) + 18px));
+  position: fixed; left: var(--tx, 20px); top: var(--ty, 60vh); width: var(--tw, calc(100vw - 40px)); z-index: 10;
   text-align: center; pointer-events: none;
-  /* 語りが5段になっても、いちばん上の段まで白いぼかしが届くようにする */
-  background: linear-gradient(to top, rgba(244, 240, 232, .94) 0%, rgba(244, 240, 232, .86) 58%, rgba(244, 240, 232, 0) 100%);
-  opacity: 0; transition: opacity 1s ease, padding-bottom .5s ease;
+  opacity: 0; transition: opacity 1s ease;
 }
+body.spread #caption { text-align: left; }
 #caption.on { opacity: 1; }
 #caption p {
   margin: 0 auto; max-width: 30em;
-  font-size: clamp(15px, 1.6vw + 10px, 23px);
-  line-height: 2.05; letter-spacing: .1em;
-  /* せまい画面で折り返すとき、ことばの切れ目で折って、行の長さをそろえる。どちらも js/phrase.js がやる */
+  font-size: clamp(16px, 1vw + 8px, 18px);
+  line-height: 2; letter-spacing: .08em;
+  /* せまい幅で折り返すとき、ことばの切れ目で折って、行の長さをそろえる。どちらも js/phrase.js がやる */
   line-break: strict;
   color: var(--ink);
-  /* 濃い絵の上でも読めるよう、文字のまわりを少し明るくする */
-  text-shadow: 0 0 5px rgba(244, 240, 232, .95), 0 0 12px rgba(244, 240, 232, .85), 0 0 20px rgba(244, 240, 232, .6);
   opacity: 0; filter: blur(5px); transform: translateY(5px);
   transition: opacity 1.1s ease, filter 1.1s ease, transform 1.1s ease;
 }
+body.spread #caption p { margin: 0; }
+@media (min-width: 900px) { #caption p { letter-spacing: .1em; } }
+@media (max-width: 359px) { #caption p { font-size: 15px; } }
+body.low #caption p { font-size: 15px; line-height: 1.75; }
 #caption p.in { opacity: 1; filter: none; transform: none; }
 #caption p.old { opacity: .5; }
 #caption .dots { letter-spacing: .5em; color: var(--ink-soft); animation: wait 1.6s ease-in-out infinite alternate; }
-@keyframes wait { from { opacity: .2; } to { opacity: .8; } }
 
+/* ヒント: 紙の上の1行。縦長の画面ではいちばん下、見開きでは語りの段の下 */
 #hint {
-  position: fixed; left: 0; right: 0; z-index: 11;
-  bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  position: fixed; left: var(--hx, 16px); width: var(--hw, calc(100vw - 32px)); z-index: 11;
+  bottom: max(var(--hb, 18px), calc(env(safe-area-inset-bottom) + 8px));
   margin: 0; text-align: center; pointer-events: none;
-  width: fit-content; max-width: calc(100vw - 24px); margin: 0 auto; padding: 5px 18px; border-radius: 999px;
-  background: rgba(251, 248, 242, .82);
-  font-size: 15px; letter-spacing: .1em; line-height: 1.8; color: var(--ink); white-space: pre-line;
+  font-size: 13px; letter-spacing: .2em; line-height: 1.9; color: rgba(74, 67, 64, .78); white-space: pre-line;
   opacity: 0; transition: opacity .6s ease;
 }
+body.spread #hint:not(.title) { text-align: left; }
 #hint.on { opacity: 1; }
-/* せまい画面では、ヒントが1行におさまりやすいように、少し小さく */
-@media (max-width: 380px) { #hint:not(.title) { font-size: 14px; } }
-/* 練習中の案内は、もうひとまわり目立たせる */
-#hint.guide { letter-spacing: .06em; padding: 7px 20px; background: rgba(251, 248, 242, .94); box-shadow: 0 0 0 1px rgba(226, 87, 60, .45), 0 6px 20px rgba(74, 67, 64, .1); }
-#hint.title { bottom: auto; top: calc(var(--hint-y, 70vh)); width: auto; max-width: none; padding: 0; border-radius: 0; background: none; font-size: 15px; letter-spacing: .2em; line-height: 2; color: var(--ink); text-shadow: 0 0 8px rgba(251, 248, 242, .9); }
-#hint.title.on { animation: wait 2.2s ease-in-out infinite alternate; }
+@media (max-width: 380px) { #hint:not(.title) { letter-spacing: .12em; } }
+/* 練習中の「いま、これを」は、文字の下に、手で引いた朱の線を1本（鳥の動きの案内なので、朱を使う） */
+#hint.guide { color: var(--ink); padding-bottom: 7px; background: var(--line-bird) center bottom / min(100%, 15em) 6px no-repeat; }
+body.spread #hint.guide { background-position: left bottom; }
+/* タイトルのヒントは、題字の下に。明滅させない */
+#hint.title {
+  left: var(--lx, 0); width: var(--lw, 100%); bottom: auto; top: var(--hint-y, 70vh);
+  text-align: center; font-size: 15px; letter-spacing: .2em; line-height: 2; color: rgba(74, 67, 64, .85);
+}
 
+/* お知らせ: 紙の切れはし */
 #toast {
   /* left: 50% で置くと、箱が画面の半分の幅までしか広がらないので、左右 0 と margin: auto でまんなかへ */
-  position: fixed; left: 0; right: 0; top: max(60px, calc(env(safe-area-inset-top) + 52px)); z-index: 30;
+  position: fixed; left: 0; right: 0; top: max(52px, calc(env(safe-area-inset-top) + 48px)); z-index: 30;
   transform: translateY(-8px);
   width: fit-content; max-width: min(90vw, 30em); margin: 0 auto;
   text-align: center;
-  padding: 10px 18px; border-radius: 14px;
-  background: rgba(74, 67, 64, .88); color: #FBF8F2;
+  padding: 10px 18px; border-radius: 3px;
+  background: var(--paper-top); color: var(--ink);
+  border: 1px solid rgba(74, 67, 64, .35);
   font-size: 13px; letter-spacing: .06em; line-height: 1.7;
   opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease;
 }
 #toast.on { opacity: 1; transform: none; }
 
-/* ---------- 重ねて出すカード ---------- */
+/* ---------- 重ねて出すカード: 紙を1枚かぶせる ---------- */
 .overlay {
   position: fixed; inset: 0; z-index: 20;
   display: flex; /* カードは margin: auto でまんなかへ。画面より長いときも、上と下が切れない */
   padding: 20px 20px max(24px, calc(env(safe-area-inset-bottom) + 20px));
-  background: rgba(244, 240, 232, .72);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: rgba(244, 240, 232, .94);
   animation: fade .5s ease;
   overflow-y: auto;
   -webkit-user-select: text; user-select: text;
@@ -298,132 +373,145 @@ button, input, select { font: inherit; color: inherit; }
 .card {
   position: relative; width: min(100%, 30em); margin: auto;
   padding: 30px 28px 26px;
-  background: #FBF8F2;
-  border: 1px solid rgba(74, 67, 64, .12);
-  border-radius: 18px;
-  box-shadow: 0 18px 50px rgba(74, 67, 64, .12);
+  background: var(--paper-top);
+  border: 1px solid rgba(74, 67, 64, .35);
+  border-radius: 3px;
 }
+@media (min-width: 900px) { .card { width: min(100%, 34em); } }
+/* はじめての画面は、カードにしない。紙の上に、題字と、2つの選び方を書く */
+.overlay.first { background: var(--paper); animation-duration: 1.2s; }
+.overlay.first .card { background: none; border: 0; text-align: center; padding: 10px 8px; }
+.overlay.first .actions { justify-content: center; flex-direction: column; align-items: center; gap: 2px; }
+.card-logo { display: block; margin: 0 auto 26px; width: 170px; height: auto; }
 .close-btn {
-  position: absolute; top: 10px; right: 10px;
+  position: absolute; top: 4px; right: 8px;
   appearance: none; border: 0; background: none; cursor: pointer;
-  width: 40px; height: 40px; border-radius: 50%;
-  font-size: 22px; color: var(--ink-soft);
+  height: 44px; padding: 0 10px;
+  font-size: 13px; letter-spacing: .2em; color: var(--ink-soft);
 }
-.eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .3em; color: var(--ink-soft); }
+.eyebrow { margin: 0 0 6px; font-size: 13px; letter-spacing: .3em; color: var(--ink-soft); }
 .card h2 { margin: 0 0 18px; font-weight: 500; font-size: 24px; letter-spacing: .12em; text-wrap: balance; }
 /* 見出しは、ことばのまとまりの途中で折り返さない */
 .nb { display: inline-block; font-style: inherit; }
 .you .nb { font-style: normal; }
 .moves { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
 .moves li { display: grid; grid-template-columns: 5em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
-.moves b { font-weight: 600; letter-spacing: .15em; color: var(--bird); }
-.fine { margin: 10px 0 0; font-size: 12.5px; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
+.moves b { font-weight: 600; letter-spacing: .15em; color: var(--ink); }
+.fine { margin: 10px 0 0; font-size: 13px; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
 .fine a { color: inherit; }
+.lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
 
-.modes { display: grid; gap: 10px; margin-bottom: 16px; }
+/* 語りの設定: えんぴつの丸でえらぶ */
+.modes { display: grid; gap: 4px; margin-bottom: 16px; }
 .mode {
+  position: relative;
   display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start;
-  padding: 14px 16px; border: 1px solid rgba(74, 67, 64, .16); border-radius: 14px; cursor: pointer;
+  padding: 10px 12px 10px 14px; cursor: pointer;
+  border-left: 2px solid transparent;
 }
-.mode:has(input:checked) { border-color: var(--bird); background: rgba(226, 87, 60, .05); }
-.mode input { margin-top: 5px; accent-color: var(--bird); }
+.mode:has(input:checked) { border-left-color: var(--ink); }
+.mode input {
+  appearance: none; -webkit-appearance: none; margin: 7px 0 0; width: 12px; height: 12px; border-radius: 50%;
+  border: 1px solid var(--ink); background: none; cursor: pointer; opacity: .8;
+}
+.mode input:checked { background: var(--ink); }
+.mode input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--paper-top), 0 0 0 4px var(--ink); }
 .mode b { display: block; font-weight: 600; letter-spacing: .1em; }
-.mode small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.primary, .ghost {
-  appearance: none; cursor: pointer;
-  height: 46px; padding: 0 24px; border-radius: 999px;
-  font-size: 15px; letter-spacing: .16em;
-  white-space: nowrap; max-width: 100%;
-}
-/* とてもせまい幅では、ボタンの文字が1行におさまるように、少しつめる */
-@media (max-width: 360px) {
-  .primary, .ghost { padding: 0 16px; font-size: 14px; letter-spacing: .08em; }
-}
-.primary { border: 0; background: var(--ink); color: #FBF8F2; }
-.ghost { border: 1px solid rgba(74, 67, 64, .25); background: none; color: var(--ink-soft); }
+.mode small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+.mode.off { opacity: .45; }
+.mode b em { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .5em; }
+.mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
 
-/* ---------- 結末 ---------- */
-.overlay.ending { background: rgba(244, 240, 232, .9); animation-duration: 2.2s; }
-.ending-card { width: min(100%, 26em); margin: auto; text-align: center; padding: 20px 8px; }
-.ending-card h2 { margin: 4px 0 26px; font-weight: 500; font-size: clamp(26px, 6vw, 38px); letter-spacing: .3em; text-indent: .3em; }
-#chain { list-style: none; margin: 0 auto 28px; padding: 0; display: grid; justify-items: center; }
+/* ボタン: 文字と、手で引いた下線。押せる高さ（44px）は、見えない余白でとる */
+.actions { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 18px; }
+.primary, .ghost {
+  appearance: none; cursor: pointer; border: 0; background: none;
+  min-height: 46px; padding: 6px 2px 10px;
+  font-size: 16px; letter-spacing: .16em;
+  max-width: 100%;
+}
+.primary { color: var(--ink); background: var(--line-ink) center calc(100% - 6px) / 100% 6px no-repeat; }
+.ghost { color: var(--ink-soft); font-size: 15px; }
+@media (max-width: 360px) {
+  .primary, .ghost { font-size: 15px; letter-spacing: .08em; }
+}
+
+/* ---------- 結末: 通ってきたコマを、鳥の道でつなぐ ---------- */
+.overlay.ending { background: rgba(244, 240, 232, .96); animation-duration: 2.2s; }
+.ending-card { width: min(100%, 26em); margin: auto; text-align: center; padding: 20px 0; --cs: min(60px, calc((100vw - 72px) / 5)); --cg: 8px; }
+@media (min-width: 900px) { .ending-card { width: min(100%, 36em); --cs: 96px; --cg: 14px; } }
+/* 横向きのスマホ: 左に通ってきたコマ、右に結びのことば（1画面におさめる） */
+body.low .ending-card { --cs: 52px; --cg: 14px; width: min(100%, 46em); display: flex; align-items: center; gap: 36px; padding: 6px 0; }
+body.low .ending-card > div { flex: 1 1 0; min-width: 0; }
+body.low .ending-card h2 { margin: 2px 0 16px; font-size: 28px; }
+body.low #chain-wrap { margin-bottom: 0; }
+body.low .deed { font-size: 16px; line-height: 2; }
+body.low .you { margin-top: 14px; }
+body.low .you img { width: 96px; }
+body.low .ending-card .actions { margin-top: 8px; }
+.ending-card h2 { margin: 4px 0 24px; font-weight: 500; font-size: clamp(26px, 6vw, 38px); letter-spacing: .3em; text-indent: .3em; }
+#chain-wrap { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 26px; }
+#chain { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: var(--cg); }
 #chain li {
-  position: relative; padding: 0 0 22px;
-  font-size: 15px; letter-spacing: .16em; color: var(--ink);
+  width: var(--cs); flex: none;
   opacity: 0; animation: chain 1s ease forwards; animation-delay: calc(var(--i) * .36s + .7s);
 }
-#chain li::after {
-  content: ''; position: absolute; left: 50%; bottom: 4px; width: 1px; height: 14px;
-  background: rgba(74, 67, 64, .35);
+#chain li i {
+  display: block; width: var(--cs); height: var(--cs); background-repeat: no-repeat;
+  -webkit-mask: var(--panel-edge) center / 100% 100% no-repeat;
+  mask: var(--panel-edge) center / 100% 100% no-repeat;
 }
-#chain li:last-child { padding-bottom: 0; }
-#chain li:last-child::after { display: none; }
-#chain li:first-child { color: var(--bird); }
+#chain li span { display: block; margin: 8px calc(var(--cg) / -2 + 1px) 0; font-size: 12px; letter-spacing: .02em; line-height: 1.45; color: var(--ink); text-wrap: balance; line-break: strict; }
+/* 鳥の飛んだ道: コマからコマへ、朱の細い線がつなぐ */
+#chain-path { position: absolute; left: 0; top: 0; width: 100%; height: var(--cs); overflow: visible; pointer-events: none; }
+#chain-path path { fill: none; stroke: var(--bird); stroke-width: 1.5; stroke-linecap: round; opacity: .8; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: path-draw calc(var(--n, 5) * .36s) ease-out .9s forwards; }
+/* 向きが変わって引きなおすときは、すぐ出す */
+#chain-path path.still { animation: none; stroke-dashoffset: 0; }
+@keyframes path-draw { to { stroke-dashoffset: 0; } }
 @keyframes chain { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .deed { margin: 0; white-space: pre-line; text-wrap: balance; font-size: clamp(16px, 3.6vw, 19px); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 1s); }
 .deed + .deed { animation-delay: calc(var(--n, 6) * .36s + 2.1s); }
-.you { margin: 30px 0 0; font-size: 22px; letter-spacing: .3em; text-indent: .3em; opacity: 0; animation: chain 1.6s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 3.3s); }
-.you span { display: block; margin-top: 8px; text-wrap: balance; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
-.ending-card .actions { justify-content: center; margin-top: 34px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 4s); }
+.you { margin: 30px 0 0; font-size: 0; opacity: 0; animation: chain 1.6s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 3.3s); }
+.you img { display: block; margin: 0 auto; width: 120px; height: auto; }
+.you span { display: block; margin-top: 10px; text-wrap: balance; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
+.ending-card .actions { justify-content: center; margin-top: 26px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 4s); }
 /* ふれると、残りがすぐ出る */
 .ending.quick #chain li, .ending.quick .deed, .ending.quick .you, .ending.quick .ending-card .actions { animation-delay: 0s !important; animation-duration: .35s !important; }
+.ending.quick #chain-path path { animation-delay: 0s !important; animation-duration: .5s !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .plate { animation: none; }
+  .layer.reveal { animation: none; }
+  body.glide #panel, body.glide #frame-line { transition: none; }
   .bird .bird-body, .bird .head { animation: none !important; }
-  #hint.on, #hint.title.on, #caption .dots { animation: none; }
-  #demo.on i { animation: none; opacity: 0; }
-  #ring.on .ring-fg { animation-duration: var(--ring-ms, 700ms); }
+  #caption .dots { animation: none; }
+  #demo.on { animation: none; }
+  #title-card.draw:not(.off) .logo .ink > *, #title-card.draw:not(.off) .logo .ink > .dot, #title-card.draw:not(.off) .tag { animation: none; }
+  #ring.on .ring-wash { animation-duration: var(--ring-ms, 700ms); }
+  #chain-path path { animation: none; stroke-dashoffset: 0; }
 }
 
-/* 若い鳥（「種」の結末で、となりにとまる） */
-.bird.small { z-index: 5; }
-/* すずめ: 同じ形の鳥を、茶色く */
-.bird.sparrow .bird-inner { filter: grayscale(.5) sepia(.45) brightness(.85); }
-.bird.small .bird-inner { width: calc(var(--bs) * .6); left: calc(var(--bs) * -.27); top: calc(var(--bs) * -.39); }
-
-/* ---------- AIの読みこみ ---------- */
-#load-bar {
-  position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 40;
-  background: rgba(74, 67, 64, .08);
-  opacity: 0; transition: opacity .6s ease; pointer-events: none;
+/* ---------- せまい画面 ---------- */
+/* 小さいスマホでは、右上を「語り」「？」に */
+@media (max-width: 380px) {
+  #help-btn .wide { display: none; }
+  #help-btn .narrow { display: inline; }
 }
-#load-bar.on { opacity: 1; }
-#load-bar i { display: block; height: 100%; width: 0; background: var(--bird); transition: width .4s ease; }
-#load-bar.wait i { width: 100% !important; animation: wait 1.2s ease-in-out infinite alternate; }
-#skip-btn { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 12; }
-/* せまい画面で「とばす」ボタンが出ているあいだは、右上の文字を短くして重ならないようにする */
-@media (max-width: 380px) { #skip-btn:not([hidden]) ~ #top .wide { display: none; } }
-.chip.loading .chip-dot { background: var(--bird); animation: wait .8s ease-in-out infinite alternate; }
-.lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
-.mode.off { opacity: .45; }
-.mode b em { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 500; font-size: 11px; letter-spacing: .08em; color: var(--bird); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; margin-left: .7em; vertical-align: 1px; }
 @media (max-width: 480px) {
   .card { padding: 26px 20px 22px; }
-  .modes { gap: 8px; margin-bottom: 12px; }
-  .mode { padding: 10px 14px; }
+  .modes { margin-bottom: 12px; }
+  .mode { padding: 8px 10px 8px 12px; }
   .mode small { line-height: 1.6; }
   .card h2 { font-size: 21px; margin-bottom: 14px; }
 }
-.mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
-/* 説明のページは、語りより少し大きく、画面のまんなか寄りに出す */
-#caption.page { padding-bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); }
-/* スマホを横にしたとき: 語りを小さく、行をつめて、絵と鳥をかくさないようにする */
-@media (max-height: 480px) {
-  /* 語りが画面の半分より上まで来るので、白いぼかしをいちばん上の行まで届かせ、文字のまわりも少し明るくする */
-  #caption {
-    padding-top: 14vh;
-    background: linear-gradient(to top, rgba(244, 240, 232, .94) 0%, rgba(244, 240, 232, .86) 66%, rgba(244, 240, 232, 0) 100%);
-  }
-  #caption p {
-    font-size: clamp(15px, 4.6vh, 19px); line-height: 1.75;
-    text-shadow: 0 0 5px rgba(244, 240, 232, .95), 0 0 12px rgba(244, 240, 232, .9), 0 0 20px rgba(244, 240, 232, .7);
-  }
-  #caption.page { padding-bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px)); }
-}
-/* 小さいスマホの横向きでは、右上の文字を短くして、題字にかからないようにする */
-@media (max-height: 480px) and (max-width: 700px) { #top .wide { display: none; } }
-@media (max-height: 480px) and (max-width: 600px) { #ai-chip { padding: 0 10px; gap: 6px; letter-spacing: .02em; } }
 /* カードそのものが選ばれているとき（開いた直後）は、わくを出さない */
 .card:focus, .ending-card:focus { outline: none; }
+
+/* 紙の上を飛ぶあいだ、鳥のうしろへ流れる、えんぴつの短い線 */
+#wind { position: absolute; z-index: 4; pointer-events: none; overflow: hidden; }
+#wind i { position: absolute; height: 1px; background: var(--ink); opacity: 0; animation: wind 1.1s linear infinite; }
+@keyframes wind {
+  0% { opacity: 0; transform: translateX(calc(var(--d, -1) * -40px)); }
+  25%, 60% { opacity: .3; }
+  100% { opacity: 0; transform: translateX(calc(var(--d, -1) * 90px)); }
+}

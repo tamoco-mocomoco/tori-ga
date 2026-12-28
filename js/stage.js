@@ -1,7 +1,8 @@
-// 場面の描画。1つの場面 = 下絵（色味つき）+ 重ね層。
+// 場面の描画。1つの場面 = 紙の上の「コマ」（正方形）におさめた下絵（色味つき）+ 重ね層。
+// 下絵は画面いっぱいには敷かない。コマの外は紙で、語りはそこに書く。
 // 重ね層（光・霧・雨・群れ…）は、たくさんの SVG とアニメーションを持つので、
 // 本体のページと混ざらないよう sandbox つきの iframe に入れる（スクリプトは動かず、外部への通信もしない）。
-import { TINTS } from './plates.js';
+import { TINTS, TINT_LIGHT } from './plates.js';
 
 const IMG = 1024; // 下絵は正方形
 
@@ -23,7 +24,7 @@ svg *{transform-box:fill-box;transform-origin:center}
 @keyframes stream-l{from{transform:translateX(140px)}to{transform:translateX(-140px)}}
 @keyframes cross-r{from{transform:translateX(-8px)}to{transform:translateX(108px)}}
 @keyframes cross-l{from{transform:translateX(108px)}to{transform:translateX(-8px)}}
-@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.5)}}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
 @keyframes jitter{0%{transform:translate(0,0)}25%{transform:translate(1.4px,-1px)}50%{transform:translate(-.8px,1.2px)}75%{transform:translate(-1.5px,-.6px)}100%{transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){*{animation-play-state:paused!important}}
 `;
@@ -31,6 +32,7 @@ svg *{transform-box:fill-box;transform-origin:center}
 const DEFS = `<svg class="defs" width="0" height="0" aria-hidden="true"><defs>
 <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.1"/></filter>
 <filter id="softer" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="brush" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale=".42" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".08"/></filter>
 <filter id="wet" x="-25%" y="-25%" width="150%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/><feGaussianBlur stdDeviation=".5"/></filter>
 </defs></svg>`;
 
@@ -42,10 +44,60 @@ function fxDoc(html) {
 
 /** これより低い画面は「スマホを横にしたとき」として扱う */
 const LOW_H = 480;
-/** 鳥がとまれる上下の範囲。横向きでは語りが画面の半分より上まで来るので、下の限りを上げる */
-function perchBand(H) {
-  const hi = H < LOW_H ? Math.max(104, H * 0.42) : H * 0.6;
-  return [Math.min(Math.max(96, H * 0.17), hi), hi];
+const LOGO_RATIO = 108 / 340; // 題字の縦横の比
+
+/**
+ * コマと、そのまわりの置き場所を決める。
+ *   縦長の画面: 上にコマ、下に語り。
+ *   横長の画面（幅が高さの 1.2倍より大きい）: 絵本の見開き。左にコマ、右に語り。
+ * mode 'title' のときは、題字の下（見開きでは右の段）に題字を置く。
+ * 返すもの（どれも画面の px）:
+ *   left, top, side … コマ / bs … 鳥の大きさ / text … 語りの段 / strip … 通ってきたコマのならび
+ *   hint … ヒントの行 / title … 題字（タイトルのときだけ）
+ */
+export function frameFor(W, H, mode = 'game') {
+  const spread = W > H * 1.2;
+  const low = H < LOW_H;
+  const step = H < 600 || W < 360 ? 24 : 28; // 通ってきたコマの一辺
+  const f = { W, H, spread, low, mode, step };
+  if (spread) {
+    const gap = clamp(W * 0.044, 28, 56);
+    // 語りの段に 280px はのこす
+    f.side = Math.round(Math.min(low ? H - 64 : H - 160, 640, W * 0.5, W - gap - 48 - 280));
+    const textW = Math.min(440, W - f.side - gap - 48);
+    f.left = Math.max(24, Math.round((W - (f.side + gap + textW)) / 2));
+    f.top = Math.round((H - f.side) / 2);
+    const bottom = f.top + f.side;
+    const tx = f.left + f.side + gap;
+    f.strip = { left: tx, top: bottom - step };
+    f.hint = { left: tx, width: textW, bottom: H - (bottom - step) + 12 };
+    const ty = low ? Math.max(50, f.top) : f.top + Math.round(f.side * 0.2);
+    f.text = { left: tx, top: ty, width: textW, bottom: bottom - step - 44 };
+    if (mode === 'title') {
+      const logoW = Math.round(Math.min(low ? 280 : 360, textW * 0.86));
+      f.title = { left: tx, width: textW, top: f.top + Math.round(f.side * (low ? 0.16 : 0.3)), logoW };
+    }
+  } else {
+    let top = Math.round(clamp(H * 0.076, 48, 84));
+    if (mode === 'title') {
+      const logoW = Math.round(Math.min(300, W - 80));
+      const ly = Math.round(clamp(H * 0.085, 52, 96));
+      f.title = { left: 0, width: W, top: ly, logoW };
+      top = ly + Math.round(logoW * LOGO_RATIO) + 128; // 題字・ひとこと・ヒント2行のぶん
+    }
+    // 下に、語り5行とヒントのぶん（250px）をのこす
+    f.side = Math.round(Math.min(W - 32, H * 0.52, H - top - (mode === 'title' ? 28 : 250)));
+    f.left = Math.round((W - f.side) / 2);
+    f.top = top;
+    const bottom = top + f.side;
+    f.strip = { left: f.left, top: bottom + 10 };
+    f.hint = { left: 16, width: W - 32, bottom: 18 };
+    f.text = { left: 20, top: bottom + 10 + step + 16, width: W - 40, bottom: H - 56 };
+  }
+  // 鳥は、コマの一辺の 17%。タイトルでは、題字の「i」と「g」のあいだに入る大きさ
+  f.bs = Math.round(clamp(f.side * 0.17, 52, 104));
+  if (f.title) f.bs = Math.round(Math.min(f.bs, f.title.logoW * 0.215));
+  return f;
 }
 
 export class Stage {
@@ -53,52 +105,67 @@ export class Stage {
     this.root = root;
     this.layers = [...root.querySelectorAll('.layer')].map((el) => ({ el, img: el.querySelector('.plate'), fx: el.querySelector('.fx'), view: null }));
     this.cur = -1;
+    this.mode = 'title';
+    this.frame = null;
+    this.fit();
   }
 
   get size() { return { W: this.root.clientWidth, H: this.root.clientHeight }; }
   get view() { return this.cur >= 0 ? this.layers[this.cur].view : null; }
 
-  /**
-   * 下絵を画面いっぱいに敷いたときの配置を出す（object-fit: cover に、見せたい点へ寄せる処理を足したもの）。
-   * 画面の下のほうは語りが重なるので、見せたい点は少し上に置く。
-   */
-  layout(plate, zoom = 1) {
+  /** コマの置き場所を決めなおして、CSS へわたす。mode を変えるときも、ここ */
+  fit(mode = this.mode) {
+    this.mode = mode;
     const { W, H } = this.size;
-    const size = Math.max(W, H) * zoom;
-    // 画面の形によって、鳥のとまる位置を変える絵がある（plates.js の ALT_PERCH）
-    const perch = (H < LOW_H && plate.perchLow) || (W > H && plate.perchWide) || plate.perch;
-    const f = { x: plate.subject.x * 0.65 + perch.x * 0.35, y: plate.subject.y * 0.65 + perch.y * 0.35 };
-    const left = clamp(W / 2 - f.x * size, W - size, 0);
-    let top = clamp(H * 0.42 - f.y * size, H - size, 0);
-    // スマホを横にしたときは、絵のごく一部（横長の帯）しか見えない。鳥のとまる場所が帯の外なら、
-    // 主役が見えなくならない範囲で、絵のほうを上下にずらして、とまる場所を帯の中へ入れる
-    if (H < LOW_H) {
-      const [lo, hi] = perchBand(H);
-      const py = top + perch.y * size, sy = top + plate.subject.y * size;
-      const want = py > hi ? hi - py : py < lo ? lo - py : 0;
-      top = clamp(top + clamp(want, Math.min(0, H * 0.1 - sy), Math.max(0, H * 0.5 - sy)), H - size, 0);
-    }
-    const toScreen = (p) => ({ x: left + p.x * size, y: top + p.y * size });
-    const pct = (p) => { const s = toScreen(p); return { x: clamp((s.x / W) * 100, 4, 96), y: clamp((s.y / H) * 100, 4, 96) }; };
-    return { plate, perch, zoom, left, top, size, toScreen, subject: pct(plate.subject), W, H };
+    const f = this.frame = frameFor(W, H, mode);
+    const st = document.documentElement.style;
+    const px = (k, v) => st.setProperty(k, `${Math.round(v)}px`);
+    px('--fx', f.left); px('--fy', f.top); px('--fs', f.side); px('--bs', f.bs);
+    px('--tx', f.text.left); px('--ty', f.text.top); px('--tw', f.text.width);
+    px('--sx', f.strip.left); px('--sy', f.strip.top); px('--step', f.step);
+    px('--hx', f.hint.left); px('--hw', f.hint.width); px('--hb', f.hint.bottom);
+    if (f.title) { px('--lx', f.title.left); px('--lw', f.title.width); px('--ly', f.title.top); px('--logo-w', f.title.logoW); }
+    document.body.classList.toggle('spread', f.spread);
+    document.body.classList.toggle('low', f.low);
+    document.body.dataset.mode = mode;
+    return f;
   }
 
-  /** 鳥がとまる位置（画面座標）。語りやボタンに重ならない範囲におさめる */
+  /**
+   * コマの中での、下絵の配置を出す。下絵はコマの 108%（× zoom）で置き、はしの数%は切りおとす
+   * （下絵のはしに描きこまれた紙のふちを、かくすため）。
+   */
+  layout(plate, zoom = 1, frame = this.frame) {
+    const { side } = frame;
+    const size = side * 1.08 * zoom;
+    const perch = plate.perch;
+    const f = { x: plate.subject.x * 0.6 + perch.x * 0.4, y: plate.subject.y * 0.6 + perch.y * 0.4 };
+    const m = size * 0.025;
+    const left = clamp(side / 2 - f.x * size, side - size + m, -m);
+    const top = clamp(side * 0.48 - f.y * size, side - size + m, -m);
+    const inPanel = (p) => ({ x: left + p.x * size, y: top + p.y * size });
+    const toScreen = (p) => { const q = inPanel(p); return { x: frame.left + q.x, y: frame.top + q.y }; };
+    // コマの中の %（重ね層は、コマにぴったり重なる正方形）
+    const pct = (p) => { const q = inPanel(p); return { x: clamp((q.x / side) * 100, 4, 96), y: clamp((q.y / side) * 100, 4, 96) }; };
+    return { plate, perch, zoom, left, top, size, side, frame, toScreen, pct, subject: pct(plate.subject) };
+  }
+
+  /** 鳥がとまる位置（画面座標）。鳥がまるごとコマの中に入り、どの向きにもはじけるところ */
   perchPoint(view, birdSize) {
-    const { W, H } = view;
+    const { left, top, side } = view.frame;
     const p = view.toScreen(view.perch);
-    // 左右は、枝がまるごと見えて、どの向きにもはじける余白をとる
-    const side = Math.min(W * 0.36, Math.max(birdSize * 1.5, W * 0.2));
-    // 上下は、右上のボタンより下、語りより上
-    const [lo, hi] = perchBand(H);
-    return { x: clamp(p.x, side, W - side), y: clamp(p.y, lo, hi) };
+    return {
+      x: clamp(p.x, left + birdSize * 0.75, left + side - birdSize * 0.75),
+      y: clamp(p.y, top + birdSize * 1.05, top + side - birdSize * 0.35),
+    };
   }
 
   _apply(layer, view, tint) {
     const { img } = layer;
-    img.style.width = img.style.height = `${view.size}px`;
-    img.style.left = `${view.left}px`;
-    img.style.top = `${view.top}px`;
+    const pc = (v) => `${((v / view.side) * 100).toFixed(3)}%`;
+    img.style.width = img.style.height = pc(view.size);
+    img.style.left = pc(view.left);
+    img.style.top = pc(view.top);
     img.style.setProperty('--ox', `${view.plate.subject.x * 100}%`);
     img.style.setProperty('--oy', `${view.plate.subject.y * 100}%`);
     if (tint) img.style.filter = TINTS[tint] || TINTS.none;
@@ -106,8 +173,11 @@ export class Stage {
     layer.tint = tint || layer.tint;
   }
 
-  /** 次の場面へクロスフェードする。html は重ね層 */
-  async show({ plate, tint = 'none', zoom = 1, html = '' }) {
+  /**
+   * 次の場面を、コマに出す。html は重ね層。
+   * from: 絵の具がひろがりはじめる点（コマの中の %）。なければ、ただ溶けて現れる。
+   */
+  async show({ plate, tint = 'none', zoom = 1, html = '', from = null }) {
     const next = this.layers[(this.cur + 1) % this.layers.length];
     const prev = this.cur >= 0 ? this.layers[this.cur] : null;
     await new Promise((resolve) => {
@@ -117,22 +187,85 @@ export class Stage {
       if (next.img.src === url && next.img.complete) done(); else next.img.src = plate.src;
     });
     const view = this.layout(plate, zoom);
+    next.lum = null;
+    // もともと暗い絵に「夜」の色味を重ねると、沈みすぎる。暗い絵には、明るさを落とさない「cool」を使う
+    if (tint === 'night' && (this._mean(next) ?? 255) < 128) tint = 'cool';
     this._apply(next, view, tint);
     next.fx.srcdoc = fxDoc(html);
+    next.el.classList.remove('reveal');
+    if (from) {
+      next.el.style.setProperty('--rx', `${from.x.toFixed(1)}%`);
+      next.el.style.setProperty('--ry', `${from.y.toFixed(1)}%`);
+      void next.el.offsetWidth; // アニメーションを最初からやりなおす
+      next.el.classList.add('reveal');
+    }
     next.el.classList.add('on');
-    if (prev) prev.el.classList.remove('on');
+    if (prev && prev !== next) prev.el.classList.remove('on');
     this.cur = this.layers.indexOf(next);
     return view;
+  }
+
+  /** コマを空にする（紙と、えんぴつの枠だけがのこる） */
+  clear() {
+    for (const l of this.layers) l.el.classList.remove('on');
   }
 
   /** いまの場面の重ね層だけ差しかえる */
   setFx(html) { if (this.cur >= 0) this.layers[this.cur].fx.srcdoc = fxDoc(html); }
 
   /** いまの場面の色味だけ変える */
-  setTint(tint) { if (this.cur >= 0) this.layers[this.cur].img.style.filter = TINTS[tint] || TINTS.none; }
+  setTint(tint) { if (this.cur >= 0) { const l = this.layers[this.cur]; l.tint = tint; l.img.style.filter = TINTS[tint] || TINTS.none; } }
 
-  /** 画面の大きさが変わったら敷きなおす */
+  /** 絵を小さく読みとる（明るさを調べるため） */
+  _read(layer) {
+    if (!layer.lum) {
+      const N = 24, c = document.createElement('canvas');
+      c.width = c.height = N;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(layer.img, 0, 0, N, N);
+      layer.lum = { N, data: g.getImageData(0, 0, N, N).data };
+    }
+    return layer.lum;
+  }
+
+  /** 絵ぜんたいの明るさの平均（0〜255）。読めなければ null */
+  _mean(layer) {
+    try {
+      const { data } = this._read(layer);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+      return sum / (data.length / 4);
+    } catch { return null; }
+  }
+
+  /** いまの下絵の、その点（画面座標）のあたりの明るさ（0〜255。色味の暗さもふくめる）。まだ読めなければ null */
+  lumAt(point) {
+    if (this.cur < 0) return null;
+    const layer = this.layers[this.cur], v = layer.view;
+    try {
+      const { N, data } = this._read(layer);
+      const u = (point.x - v.frame.left - v.left) / v.size, w = (point.y - v.frame.top - v.top) / v.size;
+      let sum = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = clamp(Math.round(u * N) + dx, 0, N - 1), y = clamp(Math.round(w * N - 1) + dy, 0, N - 1), i = (y * N + x) * 4;
+        sum += data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11; n++;
+      }
+      return (sum / n) * (TINT_LIGHT[layer.tint] || 1);
+    } catch { return null; }
+  }
+
+  /** 通ってきたコマ（小さな絵）に使う見た目 */
+  thumb() {
+    if (this.cur < 0) return null;
+    const { view, tint } = this.layers[this.cur];
+    // background-position の % は「箱と絵の大きさの差」に対する割合
+    const pos = (v) => `${((v / (view.side - view.size)) * 100).toFixed(2)}%`;
+    return { src: view.plate.src, filter: TINTS[tint] || TINTS.none, size: `${((view.size / view.side) * 100).toFixed(2)}%`, pos: `${pos(view.left)} ${pos(view.top)}` };
+  }
+
+  /** 画面の大きさが変わったら置きなおす */
   relayout() {
+    this.fit();
     if (this.cur < 0) return null;
     const layer = this.layers[this.cur];
     const view = this.layout(layer.view.plate, layer.view.zoom);

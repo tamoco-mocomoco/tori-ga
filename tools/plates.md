@@ -24,6 +24,24 @@ detailed face, bird, birds
 
 鳥はゲームが描くので、下絵には鳥を入れません（ネガティブに `bird` を入れている）。
 
+## そろえること
+
+下絵は、紙の上の正方形の「コマ」に、まるごと（ふちを 4% ずつ切って）入ります。どの絵も、同じ手で描いたように見えることが、いちばん大事です。
+
+- **にじみと余白** … もやのかかった、にじんだ面で描く。紙の白をたくさん残す。細かく描きこまない
+- **人は、遠くの小さな影** … 顔・髪・服を描かない。主題には `a faint tiny figure of a child ... far away` のように書く。大きな人物、寄りの人物、机の上の寄りの絵にしない
+- **紙のふちを描かない** … 絵の中に、紙のふち（白い余白と、欠けたふち）が描かれた絵は使わない。ふちは、ゲームがコマにつける
+- **暗くしすぎない** … 夜の場面も、紙の白がのこる明るさに。明るさの平均が 128 を下まわる絵には、ゲームが「夜」の色味を重ねない（`tools/dark.py` で調べられる）
+
+2026年12月の作りなおしでは、ネガティブプロンプトに次を足しています（`tools/regen.py`）。
+
+```
+illustration, close-up, portrait, hair, clothes, glossy, vivid orange, vivid red, turquoise
+```
+
+候補をまとめて作るには `python3 tools/regen.py <場面>…`（ローカルの画像生成サーバーが要る）、見くらべるには `python3 tools/sheet.py <場面>…`、
+表の行を書きかえるには `python3 tools/setrow.py '<行>'`。
+
 ## 下絵を足すとき
 
 1. 上の設定で生成し、`img/plates/<レール>-<場面番号><a|b>.jpg` として置く
@@ -34,8 +52,8 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 ```
 
 - 位置は、絵の左上を `0 0`、右下を `1 1` とした割合
-- 「主役の位置」は、その場面でいちばん見せたいもの（人影、窓、歯車など）。画面の切り取りと、光の重ね層の中心になる
-- 「鳥がとまる位置」は、主役に重ならない、空いた静かな場所。画面の上半分が望ましい（下は語りが重なる）
+- 「主役の位置」は、その場面でいちばん見せたいもの（人影、窓、歯車など）。寄るときの中心と、光の重ね層の中心になる
+- 「鳥がとまる位置」は、主役に重ならない、空いた静かな場所。枝は、コマの左右の近いほうのふちから生える
 - 「何が描かれているか」は、いまは人が読むためのメモ
 
 ## 主題の一覧
@@ -142,3 +160,25 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 - 部屋の中の絵は、鳥のとまる位置を窓ガラスのうえに置く（鳥が外にいるように見せる）。表の5列めに `in` をつけると、雨や雪を降らせない。
 - `hama-5a` は、人が大人に見えたので、人のいない絵に作りなおした（seed 16539。主題: a wide clean white sandy beach in summer light, gentle clear turquoise waves, a small piece of driftwood, vast empty sand）。鳥のとまる位置は流木のすぐうえ。
 - `maboroshi-1a`・`1b` は、光る画面が見えるように作りなおした（seed 18135。主題: a dark room at night, one large softly glowing rectangular computer screen on a desk, a faint dark silhouette of a person seen from behind sitting in front of the screen）。鳥のとまる位置は画面のなか。
+
+### 2026年12月の作りなおし（絵の調子をそろえる）
+
+「そろえること」の基準から外れていた絵を、主題を書きなおして作りなおした。上の一覧の主題より、こちらが新しい。
+
+<!-- picks:start -->
+| 下絵 | seed | 主題（SUBJECT） |
+|---|---|---|
+| `mado-3a` | 1343 | a large pale window seen from inside a room, thin bare branches outside in the rain, a faint tiny figure of a small child sitting far away at the lower left, grey-blue and warm cream |
+| `mado-3b` | 1344 | a large pale window seen from inside a room, thin bare branches outside in the rain, a faint tiny figure of a small child sitting far away at the lower left, grey-blue and warm cream |
+| `mado-4a` | 1442 | an open window with a pale curtain drifting, a thin branch with fresh green buds outside, a faint tiny figure of a small child at the window reaching toward the branch, cream, pale yellow and soft green |
+| `mado-4b` | 1441 | an open window with a pale curtain drifting, a thin branch with fresh green buds outside, a faint tiny figure of a small child at the window reaching toward the branch, cream, pale yellow and soft green |
+| `mado-5a` | 1563 | spring, a faint tiny figure of a small child far away looking up at a tree with pale pink blossoms, a pale building behind in the mist, pale pink, cream and light blue |
+| `mado-5b` | 1561 | spring, a faint tiny figure of a small child far away looking up at a tree with pale pink blossoms, a pale building behind in the mist, pale pink, cream and light blue |
+| `kokkyo-5a` | 8543 | a long pale grey concrete wall across a bare field in thin morning sun, a faint chalk drawing on the wall, one small pink flower at its base, a faint tiny figure of a child standing before the wall far away, pale grey, cream and soft pink |
+| `kokkyo-5b` | 8544 | a long pale grey concrete wall across a bare field in thin morning sun, a faint chalk drawing on the wall, one small pink flower at its base, a faint tiny figure of a child standing before the wall far away, pale grey, cream and soft pink |
+| `watari-3a` | 13341 | a row of large bright windows with bare tree branches outside, a faint tiny figure of a small child far away by the windows, a sheet of paper with one thin line, pale cream, soft green and light grey |
+| `watari-3b` | 13342 | a row of large bright windows with bare tree branches outside, a faint tiny figure of a small child far away by the windows, a sheet of paper with one thin line, pale cream, soft green and light grey |
+| `kotoba-3b` | 17342 | a bright window with a large tree outside, a faint tiny figure of two small children side by side far away at the window, warm sunlight, pale cream, warm yellow and soft green |
+| `kodama-4b` | 9443 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
+| `maboroshi-1a` | 18172 | a dim misty room at night, one softly glowing pale rectangle of light, a faint tiny figure of a person in front of it, pale indigo, grey and cold white |
+<!-- picks:end -->

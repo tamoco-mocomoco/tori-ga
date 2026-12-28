@@ -1,41 +1,49 @@
-// 鳥: 淡い世界の中で、ただひとつ強い色を持つもの。絵から浮かないよう、水彩のにじみをかけて描く。
+// 鳥: 淡い世界の中で、ただひとつ強い色（朱）を持つもの。紙に筆でおいた絵に見えるように描く。
 // 位置の原点は足もと。姿（pose）は CSS が切り替える: perch / fly / held / sing
 
 const BIRD_SVG = `
 <div class="bird-inner">
 <svg viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- 水彩のにじみ: ふちをゆらし、色を少しおさえてぼかし、外へうすくひろげ、絵の具のむらをつける。
+    <!-- 筆でおいた絵の具:
+         ふちを少しゆらす / ぼかしは、ごくわずか（ピンぼけに見せない）/ ふちに、絵の具のたまった濃い帯 /
+         中に、むら（紙の色がすける「ぬりのこし」）/ 外へのにじみは、体の下がわだけ。
          むらは、ふちをゆらすのと同じ雲もよう（の別の色）から作る -->
-    <filter id="bird-wet" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <filter id="bird-wet" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="2" seed="7" result="wob"/>
-      <feDisplacementMap in="SourceGraphic" in2="wob" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
-      <feColorMatrix in="shape" type="saturate" values=".88" result="col"/>
-      <feGaussianBlur in="col" stdDeviation="1.25" result="soft"/>
-      <feGaussianBlur in="col" stdDeviation="4.6" result="b"/>
-      <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".58"/></feComponentTransfer>
-      <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1.25 0 .3" result="mask"/>
+      <feDisplacementMap in="SourceGraphic" in2="wob" scale="3" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+      <feGaussianBlur in="shape" stdDeviation=".35" result="soft"/>
+      <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 .75 0 .52" result="mask"/>
       <feComposite in="soft" in2="mask" operator="in" result="paint"/>
-      <feMerge><feMergeNode in="bleed"/><feMergeNode in="paint"/></feMerge>
+      <feMorphology in="shape" operator="erode" radius="1" result="inner"/>
+      <feComposite in="shape" in2="inner" operator="out" result="rim"/>
+      <feFlood flood-color="#B93A29" flood-opacity=".35" result="dark"/>
+      <feComposite in="dark" in2="rim" operator="in" result="edge0"/>
+      <feGaussianBlur in="edge0" stdDeviation=".3" result="edge"/>
+      <feOffset in="shape" dy="2.5" result="low"/>
+      <feGaussianBlur in="low" stdDeviation="3" result="lowb"/>
+      <feComponentTransfer in="lowb" result="bleed"><feFuncA type="linear" slope=".25"/></feComponentTransfer>
+      <feMerge><feMergeNode in="bleed"/><feMergeNode in="paint"/><feMergeNode in="edge"/></feMerge>
     </filter>
   </defs>
   <g class="bird-body" filter="url(#bird-wet)">
-    <g class="legs" stroke="#6B5A52" stroke-width="2" stroke-linecap="round" fill="none">
+    <g class="legs" stroke="#6B5A52" stroke-width="1.6" stroke-linecap="round" fill="none">
       <path d="M33 43v9M39.5 43v9"/>
     </g>
-    <path class="tail" d="M22 39 L3 47 L7.5 41 L2 37.5 L20 32 Z" fill="#C9432F"/>
-    <ellipse cx="34" cy="34" rx="17.5" ry="11.5" transform="rotate(-12 34 34)" fill="#E2573C"/>
-    <ellipse cx="38.5" cy="39.5" rx="10" ry="5" transform="rotate(-10 38 39)" fill="#F2B09A" opacity=".7"/>
-    <path class="wing-rest" d="M23 31 Q34 22 47 32 Q37 45 22 38 Z" fill="#B93A29" opacity=".85"/>
+    <!-- 尾は、ひと筆 -->
+    <path class="tail" d="M24 33 Q12 37 2 47 Q14 45.5 25 40 Z" fill="#C9432F"/>
+    <!-- 体は、しずく形ひとつ（尾のほうが細く、胸がまるい）。頭は、そこからつながる丸み -->
+    <path d="M19.5 37.5 C22 25.5 38 20 49 26 C57.5 31 55.5 43.5 43 46.5 C33 49 22 46 19.5 37.5 Z" fill="#E2573C"/>
+    <path class="wing-rest" d="M24 32 Q35 24.5 47 32.5 Q37 44 23.5 38 Z" fill="#C9432F" opacity=".8"/>
     <g class="wings">
       <path d="M33 31 Q20 4 5 9 Q19 21 29 35 Z" fill="#C9432F"/>
       <path d="M39 30 Q45 5 61 5 Q52 21 43 35 Z" fill="#D94E36" opacity=".92"/>
     </g>
     <g class="head">
-      <circle cx="50" cy="22" r="9.2" fill="#E2573C"/>
-      <path class="beak-up" d="M58 19.5 L68.5 23 L58 23.4 Z" fill="#D8A24A"/>
-      <path class="beak-low" d="M58 23 L67 23.6 L58 26 Z" fill="#C48F3C"/>
-      <circle cx="52.8" cy="20.4" r="2.1" fill="#2E2622"/>
+      <path d="M41.5 25 C41 16.5 46.5 12.6 51.5 13 C57 13.4 60.2 18 59.6 22.8 C59 28 54.5 31.5 49.5 31 C45.5 30.6 42 28.5 41.5 25 Z" fill="#E2573C"/>
+      <path class="beak-up" d="M58.6 20.2 L65.6 23 L58.6 23.4 Z" fill="#C98F3E"/>
+      <path class="beak-low" d="M58.6 23 L64.8 23.5 L58.6 25.6 Z" fill="#B57F35"/>
+      <circle cx="53" cy="20.6" r="1.4" fill="#2E2622"/>
     </g>
   </g>
 </svg>
