@@ -128,14 +128,22 @@ function showDots() {
 function drawPerch(p, kind = 'twig') {
   const bs = birdSize(), x = p.x, y = p.y;
   S.perchKind = kind;
+  // 鳥と同じく、水彩のにじみをかける。細い線は自分の大きさをもとにできないので、範囲は画面の座標で決める
+  const wet = (blur) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${x - bs * 2.2}" y="${y - bs}" width="${bs * 4.4}" height="${bs * 2}" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11" result="wob"/>
+<feDisplacementMap in="SourceGraphic" in2="wob" scale="${blur * 4}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+<feGaussianBlur in="shape" stdDeviation="${blur}" result="soft"/>
+<feGaussianBlur in="shape" stdDeviation="${blur * 4}" result="b"/>
+<feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".5"/></feComponentTransfer>
+<feMerge><feMergeNode in="bleed"/><feMergeNode in="soft"/></feMerge></filter>`;
   if (kind === 'none') {
     twig.innerHTML = '';
   } else if (kind === 'wire') {
-    twig.innerHTML = `<path d="M ${x - bs * 1.7} ${y + 0.5} Q ${x} ${y + 4} ${x + bs * 1.7} ${y + 0.5}" stroke-width="1.6" opacity=".7"/>`;
+    twig.innerHTML = `${wet(0.45)}<g filter="url(#perch-wet)"><path d="M ${x - bs * 1.7} ${y + 0.5} Q ${x} ${y + 4} ${x + bs * 1.7} ${y + 0.5}" stroke-width="1.8" opacity=".75"/></g>`;
   } else {
-    twig.innerHTML = `<path d="M ${x - bs * 1.15} ${y + 7} Q ${x - bs * 0.3} ${y + 1} ${x + bs} ${y + 2.5}" stroke-width="5"/>
+    twig.innerHTML = `${wet(0.8)}<g filter="url(#perch-wet)" opacity=".9"><path d="M ${x - bs * 1.15} ${y + 7} Q ${x - bs * 0.3} ${y + 1} ${x + bs} ${y + 2.5}" stroke-width="5"/>
 <path d="M ${x + bs * 0.5} ${y + 2} q ${bs * 0.2} ${-bs * 0.2} ${bs * 0.44} ${-bs * 0.24}" stroke-width="3"/>
-<path d="M ${x - bs * 0.7} ${y + 4.5} q ${-bs * 0.1} ${bs * 0.16} ${-bs * 0.3} ${bs * 0.2}" stroke-width="2.4"/>`;
+<path d="M ${x - bs * 0.7} ${y + 4.5} q ${-bs * 0.1} ${bs * 0.16} ${-bs * 0.3} ${bs * 0.2}" stroke-width="2.4"/></g>`;
   }
   twig.classList.remove('off');
 }

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <main id="stage" aria-label="鳥のいる画面。鳥をはじくと飛びます">
@@ -38,8 +38,39 @@
   </main>
 
   <div id="title-card">
-    <h1>tori-ga</h1>
-    <p>鳥が、トリガー。</p>
+    <!-- ロゴ: ハイフンのところを、鳥が飛んでいる。同じ絵が img/logo.svg にある -->
+    <h1><svg class="logo" viewBox="-2 2 340 108" role="img" aria-label="tori-ga">
+      <g class="ink">
+        <path style="--i:0" pathLength="1" d="M14 10V60Q14 76 30 76"/>
+        <path style="--i:1" pathLength="1" d="M3 28H27"/>
+        <circle style="--i:2" pathLength="1" cx="66" cy="52" r="24" transform="rotate(-90 66 52)"/>
+        <path style="--i:3" pathLength="1" d="M106 28V76"/>
+        <path style="--i:4" pathLength="1" d="M106 50A22 22 0 0 1 120.5 29.3"/>
+        <path style="--i:5" pathLength="1" d="M134 28V76"/>
+        <circle style="--i:7" pathLength="1" cx="246" cy="52" r="24" transform="rotate(-90 246 52)"/>
+        <path style="--i:8" pathLength="1" d="M270 28V82C270 96 260 103 246 103C237 103 230 100 225 95"/>
+        <circle style="--i:9" pathLength="1" cx="308" cy="52" r="24" transform="rotate(-90 308 52)"/>
+        <path style="--i:10" pathLength="1" d="M332 28V76"/>
+      </g>
+      <circle class="dot" cx="134" cy="13" r="3.2"/>
+      <filter id="logo-wet" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+        <feGaussianBlur in="shape" stdDeviation=".55" result="soft"/>
+        <feGaussianBlur in="shape" stdDeviation="2.6" result="b"/>
+        <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+        <feMerge><feMergeNode in="bleed"/><feMergeNode in="soft"/></feMerge>
+      </filter>
+      <g class="mark"><g filter="url(#logo-wet)" transform="translate(153 30) rotate(-8 25 19) scale(.72)">
+        <path d="M22 39L3 47L7.5 41L2 37.5L20 32Z" fill="#C9432F"/>
+        <path d="M30 30Q14 12 0 14Q14 24 26 36Z" fill="#C9432F"/>
+        <ellipse cx="34" cy="34" rx="17.5" ry="11.5" transform="rotate(-12 34 34)" fill="#E2573C"/>
+                <path d="M38 30Q32 6 16 -2Q22 16 28 36Z" fill="#D94E36"/>
+        <circle cx="50" cy="22" r="9.2" fill="#E2573C"/>
+        <path d="M58 19.5L68.5 23L58 26Z" fill="#D8A24A"/>
+        <circle cx="52.8" cy="20.4" r="1.7" fill="#2E2622"/>
+      </g></g>
+    </svg></h1>
   </div>
 
   <div id="load-bar" aria-hidden="true"><i></i></div>
@@ -118,6 +149,6 @@
     </div>
   </section>
 
-  <script type="module" src="js/main.js?v=18"></script>
+  <script type="module" src="js/main.js?v=19"></script>
 </body>
 </html>

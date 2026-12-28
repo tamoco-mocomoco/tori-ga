@@ -1,5 +1,7 @@
 # tori-ga
 
+<p align="center"><img src="img/logo.svg" width="360" alt="tori-ga のロゴ。ハイフンのところを、赤い鳥が飛んでいる"></p>
+
 **鳥が、トリガー。**
 
 鳥をひと振り、はじいて飛ばす。その先の物語は、飛ばすたびにちがう。

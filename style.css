@@ -96,7 +96,8 @@ button, input, select { font: inherit; color: inherit; }
   transform: scaleX(var(--face, 1)) rotate(var(--tilt, 0deg));
   transform-origin: 45% 81%;
   transition: transform .25s ease;
-  filter: drop-shadow(0 3px 4px rgba(90, 50, 40, .16));
+  /* 影はつけない。紙の上に置いた物ではなく、紙に描いた絵に見せる */
+  opacity: .94;
 }
 .bird-inner svg { display: block; width: 100%; height: auto; overflow: visible; }
 .bird .wings, .bird .head, .bird .beak-low, .bird .bird-body { transform-box: view-box; }
@@ -175,24 +176,34 @@ button, input, select { font: inherit; color: inherit; }
   transition: opacity 1.2s ease, transform 1.6s ease;
 }
 #title-card.off { opacity: 0; transform: translateY(-14px); }
-#title-card h1 {
-  margin: 0;
-  font-weight: 500; font-size: clamp(42px, 10vw, 88px);
-  letter-spacing: .22em; text-indent: .22em;
+#title-card h1 { margin: 0; font-size: 0; line-height: 0; }
+/* ロゴ: 細い線の文字と、ハイフンのところを飛ぶ鳥。幅でも高さでも、鳥や見本の丸にかからない大きさにする */
+.logo {
+  display: block; margin: 0 auto; overflow: visible;
+  width: clamp(200px, min(64vw, 62vh), 440px); height: auto;
   color: var(--ink);
 }
-#title-card p {
-  margin: .5em 0 0;
-  font-size: clamp(14px, 2.2vw, 18px); letter-spacing: .5em; text-indent: .5em;
-  color: var(--ink-soft);
+.logo .ink { fill: none; stroke: currentColor; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
+.logo .ink > * { stroke-dasharray: 1 3; }
+.logo .dot { fill: currentColor; }
+.logo .mark { transform-box: fill-box; transform-origin: center; }
+/* 題字が出るたびに、線を書いて、さいごに鳥が飛んでくる */
+#title-card:not(.off) .logo .ink > * { animation: logo-draw .9s cubic-bezier(.6, 0, .3, 1) both; animation-delay: calc(var(--i) * 80ms + 250ms); }
+#title-card:not(.off) .logo .dot { animation: logo-dot .5s ease both; animation-delay: 900ms; }
+#title-card:not(.off) .logo .mark { animation: logo-fly 1.3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: 1050ms; }
+/* 書きはじめは、線の丸い先が見えないところ（1 より少し先）から */
+@keyframes logo-draw { from { stroke-dashoffset: 1.12; } to { stroke-dashoffset: 0; } }
+@keyframes logo-dot { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes logo-fly { from { opacity: 0; transform: translate(-70%, 60%) rotate(14deg); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #title-card:not(.off) .logo .ink > *, #title-card:not(.off) .logo .dot, #title-card:not(.off) .logo .mark { animation: none; }
 }
 
-/* スマホを横にしたとき（高さの低い画面）: 題字を小さく、上へ寄せて、鳥や見本の丸と重ならないようにする */
+/* スマホを横にしたとき（高さの低い画面）: ロゴを小さく、上へ寄せて、鳥や見本の丸と重ならないようにする */
 @media (max-height: 480px) {
   #title-card { top: clamp(12px, 5vh, 24px); }
   /* 幅がせまいとき（小さいスマホの横向き）は、右上のボタンにかからないよう、幅にも合わせて小さくする */
-  #title-card h1 { font-size: clamp(28px, min(14vh, 6vw), 60px); line-height: 1.2; }
-  #title-card p { margin-top: .3em; font-size: 13px; line-height: 1.5; }
+  .logo { width: clamp(118px, min(55vh, 23.6vw), 236px); }
 }
 
 /* ---------- 上のボタン ---------- */
@@ -366,7 +377,7 @@ button, input, select { font: inherit; color: inherit; }
 /* 若い鳥（「種」の結末で、となりにとまる） */
 .bird.small { z-index: 5; }
 /* すずめ: 同じ形の鳥を、茶色く */
-.bird.sparrow .bird-inner { filter: grayscale(.5) sepia(.45) brightness(.85) drop-shadow(0 3px 4px rgba(90, 50, 40, .16)); }
+.bird.sparrow .bird-inner { filter: grayscale(.5) sepia(.45) brightness(.85); }
 .bird.small .bird-inner { width: calc(var(--bs) * .6); left: calc(var(--bs) * -.27); top: calc(var(--bs) * -.39); }
 
 /* ---------- AIの読みこみ ---------- */

@@ -1,17 +1,26 @@
-// 鳥: 淡い世界の中で、ただひとつはっきりした色を持つもの。
+// 鳥: 淡い世界の中で、ただひとつ強い色を持つもの。絵から浮かないよう、水彩のにじみをかけて描く。
 // 位置の原点は足もと。姿（pose）は CSS が切り替える: perch / fly / held / sing
 
 const BIRD_SVG = `
 <div class="bird-inner">
 <svg viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <filter id="bird-wet" x="-20%" y="-20%" width="140%" height="140%">
-      <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8"/>
+    <!-- 水彩のにじみ: ふちをゆらし、色を少しおさえてぼかし、外へうすくひろげ、絵の具のむらをつける。
+         むらは、ふちをゆらすのと同じ雲もよう（の別の色）から作る -->
+    <filter id="bird-wet" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="2" seed="7" result="wob"/>
+      <feDisplacementMap in="SourceGraphic" in2="wob" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+      <feColorMatrix in="shape" type="saturate" values=".88" result="col"/>
+      <feGaussianBlur in="col" stdDeviation="1.25" result="soft"/>
+      <feGaussianBlur in="col" stdDeviation="4.6" result="b"/>
+      <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".58"/></feComponentTransfer>
+      <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1.25 0 .3" result="mask"/>
+      <feComposite in="soft" in2="mask" operator="in" result="paint"/>
+      <feMerge><feMergeNode in="bleed"/><feMergeNode in="paint"/></feMerge>
     </filter>
   </defs>
   <g class="bird-body" filter="url(#bird-wet)">
-    <g class="legs" stroke="#6B5A52" stroke-width="1.6" stroke-linecap="round" fill="none">
+    <g class="legs" stroke="#6B5A52" stroke-width="2" stroke-linecap="round" fill="none">
       <path d="M33 43v9M39.5 43v9"/>
     </g>
     <path class="tail" d="M22 39 L3 47 L7.5 41 L2 37.5 L20 32 Z" fill="#C9432F"/>
@@ -26,7 +35,7 @@ const BIRD_SVG = `
       <circle cx="50" cy="22" r="9.2" fill="#E2573C"/>
       <path class="beak-up" d="M58 19.5 L68.5 23 L58 23.4 Z" fill="#D8A24A"/>
       <path class="beak-low" d="M58 23 L67 23.6 L58 26 Z" fill="#C48F3C"/>
-      <circle cx="52.8" cy="20.4" r="1.55" fill="#2E2622"/>
+      <circle cx="52.8" cy="20.4" r="2.1" fill="#2E2622"/>
     </g>
   </g>
 </svg>
