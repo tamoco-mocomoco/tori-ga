@@ -363,7 +363,7 @@ button, input, select { font: inherit; color: inherit; }
 .chip.loading .chip-dot { background: var(--bird); animation: wait .8s ease-in-out infinite alternate; }
 .lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
 .mode.off { opacity: .45; }
-.mode b em { font-style: normal; font-weight: 500; font-size: 11px; letter-spacing: .08em; color: var(--bird); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; margin-left: .7em; vertical-align: 1px; }
+.mode b em { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 500; font-size: 11px; letter-spacing: .08em; color: var(--bird); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; margin-left: .7em; vertical-align: 1px; }
 @media (max-width: 480px) {
   .card { padding: 26px 20px 22px; }
   .modes { gap: 8px; margin-bottom: 12px; }
@@ -371,6 +371,6 @@ button, input, select { font: inherit; color: inherit; }
   .mode small { line-height: 1.6; }
   .card h2 { font-size: 21px; margin-bottom: 14px; }
 }
-.mode b i { font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
+.mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
 /* 説明のページは、語りより少し大きく、画面のまんなか寄りに出す */
 #caption.page { padding-bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); }
