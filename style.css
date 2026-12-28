@@ -187,6 +187,13 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--ink-soft);
 }
 
+/* スマホを横にしたとき（高さの低い画面）: 題字を小さく、上へ寄せて、鳥や見本の丸と重ならないようにする */
+@media (max-height: 480px) {
+  #title-card { top: clamp(12px, 5vh, 24px); }
+  #title-card h1 { font-size: clamp(34px, 14vh, 60px); line-height: 1.2; }
+  #title-card p { margin-top: .3em; font-size: 13px; line-height: 1.5; }
+}
+
 /* ---------- 上のボタン ---------- */
 #top {
   position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
@@ -387,3 +394,11 @@ button, input, select { font: inherit; color: inherit; }
 .mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
 /* 説明のページは、語りより少し大きく、画面のまんなか寄りに出す */
 #caption.page { padding-bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); }
+/* スマホを横にしたとき: 語りを小さく、行をつめて、絵と鳥をかくさないようにする */
+@media (max-height: 480px) {
+  #caption { padding-top: 12vh; }
+  #caption p { font-size: clamp(15px, 4.6vh, 19px); line-height: 1.75; }
+  #caption.page { padding-bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px)); }
+}
+/* カードそのものが選ばれているとき（開いた直後）は、わくを出さない */
+.card:focus, .ending-card:focus { outline: none; }

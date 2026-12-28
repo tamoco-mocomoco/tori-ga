@@ -183,7 +183,7 @@ async function showTitle({ arrive = false } = {}) {
     twig.classList.add('off');
     bird.stop(); bird.set(-bs, H * 0.3); bird.show(true);
     bird.setPose('fly'); bird.face(1); bird.tilt(8);
-    await bird.moveTo(W * 0.5, H * 0.6, { dur: 1500, arc: 30, easing: ease.out });
+    await bird.moveTo(W * 0.5, titleY(H), { dur: 1500, arc: 30, easing: ease.out });
   }
   placeTitleBird();
   bird.show(true);
@@ -191,9 +191,12 @@ async function showTitle({ arrive = false } = {}) {
   titleHint();
 }
 
+/** タイトルの鳥の高さ。スマホを横にしたときは、下の文字（説明のページ）に重ならないよう、少し上へ */
+const titleY = (H) => H * (H < 480 ? 0.58 : 0.6);
+
 function placeTitleBird() {
   const { W, H } = stage.size;
-  S.perch = { x: W * 0.5, y: H * 0.6 };
+  S.perch = { x: W * 0.5, y: titleY(H) };
   bird.stop(); bird.setPose('perch'); bird.face(1); bird.tilt(0);
   bird.set(S.perch.x, S.perch.y);
   drawPerch(S.perch, 'twig');
@@ -620,10 +623,12 @@ attachFlick(stageEl, api);
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeOverlays(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  if (overlayOpen() || e.target.closest('button, input, select, a')) return;
+  if (overlayOpen()) return;
   const mode = api.mode();
   const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   const enter = e.key === 'Enter' || e.key === ' ';
+  // ボタンが選ばれているときの Enter・スペースは、そのボタンのもの。矢印と S は、そのまま鳥へ
+  if (enter && e.target.closest('button, input, select, a')) return;
   if (mode === 'tap' && (enter || dir)) { e.preventDefault(); api.onStageTap(); return; }
   if (mode !== 'bird') return;
   if (dir) { e.preventDefault(); api.onGrab(); api.onRelease({ kind: 'fly', sig: fixedSig(dir) }); }
@@ -645,6 +650,33 @@ window.addEventListener('resize', () => {
     drawPerch(S.perch, S.perchKind);
   }, 150);
 });
+
+// ---------- カードが開いているあいだは、キーボードの行き先をカードの中だけにする ----------
+let byKeyboard = false; // さいごの操作がキーボードだったか
+addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) byKeyboard = true; }, true);
+addEventListener('pointerdown', () => { byKeyboard = false; }, true);
+const overlays = [...document.querySelectorAll('.overlay')];
+let shownOverlay = null, opener = null;
+function syncOverlays() {
+  const top = overlays.filter((el) => !el.hidden).pop() || null;
+  if (top === shownOverlay) return;
+  if (!shownOverlay) opener = document.activeElement; // 閉じたら、ここへもどす
+  for (const el of document.body.children) if (el.tagName !== 'SCRIPT') el.inert = !!top && el !== top;
+  shownOverlay = top;
+  if (top) {
+    // キーボードで開いたときは、押してほしいボタンを選んでおく。そうでなければカードそのもの（次の Tab がカードの中へ行く）。
+    // 結末カードは、場面を進めた Enter がつづけて押されても「もういちど」にならないよう、ボタンは選ばない
+    const want = byKeyboard && top.id !== 'ending'
+      ? top.querySelector('input:checked') || top.querySelector('.primary:not([hidden])') || top.querySelector('button:not([hidden]):not([data-close])')
+      : null;
+    (want || top.querySelector('.card, .ending-card'))?.focus({ preventScroll: true });
+  } else {
+    if (opener && opener !== document.body && opener.isConnected && !opener.hidden) opener.focus({ preventScroll: true });
+    opener = null;
+  }
+}
+new MutationObserver(syncOverlays).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+syncOverlays();
 
 // ---------- あそびかた / AIの設定 ----------
 function closeOverlays() {
