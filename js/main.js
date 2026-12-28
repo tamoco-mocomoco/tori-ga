@@ -47,6 +47,7 @@ let mouse = matchMedia('(hover: hover) and (pointer: fine)').matches && !/[?&]de
 const TOUCH_HOW = '鳥にふれて、指を上へすべらせる';
 const flyHow = () => (mouse ? '鳥を押したまま、上へ動かして、はなす' : TOUCH_HOW);
 const weakHow = () => (mouse ? '押したまま、もう少し長く動かす' : 'もう少し長く、指をすべらせる');
+const eitherHow = () => (mouse ? 'もう少し長く動かすか、動かさずに押しつづける' : 'もう少し長くすべらせるか、動かさずに押しつづける');
 const hintOf = (b) => (b.hint === TOUCH_HOW ? flyHow() : b.hint);
 function setPointerKind(m) {
   mouse = m;
@@ -882,6 +883,8 @@ const api = {
     const weak = r.kind === 'weak';
     if (title) { titleHint(); if (weak && brain.status.state !== 'loading') setHint(`鳥を、はばたかせてください\n${weakHow()}`, true); }
     else if (r.early && !leaving) setHint('もう少し。にじみがひろがりきるまで、押しつづける', false, true);
+    // 物語の場面で、にじみが出たあとに少し動いてはなした: どちらのつもりでも合うように、両方を言う
+    else if (weak && r.held && !S.rail.prologue) setHint(eitherHow(), false, true);
     else if (S.rail.prologue) { setHint(weak && leaving ? weakHow() : hintOf(beat()), false, true); if (leaving) demo(true); }
     else if (r.early || weak) setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : weakHow());
   },

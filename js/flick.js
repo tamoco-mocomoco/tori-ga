@@ -52,7 +52,7 @@ export function sigWords(sig) {
  *   onGrab()      → 鳥にふれた
  *   onHold(on)    → 長押しの輪を出す / 消す
  *   onDrag(off)   → 鳥を {x, y} だけずらす
- *   onRelease(r)  → r.kind: 'fly'(sig つき) | 'sing' | 'stay' | 'weak' | 'none'（early: 長押しの途中ではなした）
+ *   onRelease(r)  → r.kind: 'fly'(sig つき) | 'sing' | 'stay' | 'weak'（held: にじみが出たあとで動いた） | 'none'（early: 長押しの途中ではなした）
  *   onStageTap()  → 鳥以外のところをタップした
  *   onHover(on)   → マウスのカーソルが、鳥の上にある / ない（なくてもよい）
  */
@@ -133,8 +133,8 @@ export function attachFlick(stage, api) {
     const vx = stale ? 0 : (lastS.x - ref.x) / span, vy = stale ? 0 : (lastS.y - ref.y) / span;
     const dx = st.last.x - st.start.x, dy = st.last.y - st.start.y;
     const speed = Math.hypot(vx, vy), dragLen = Math.hypot(dx, dy);
-    // 長押しのとちゅうで指がずれただけのときは、「押しつづける」ほうの知らせにする
-    if (speed < 0.25 && dragLen < FLY_MIN) { api.onRelease(st.wasHolding ? { kind: 'none', early: true } : { kind: 'weak' }); return; }
+    // held: にじみが出たあとで動いた。長押しのとちゅうで指がずれたのか、ゆっくり短くすべらせたのかは、見分けがつかない
+    if (speed < 0.25 && dragLen < FLY_MIN) { api.onRelease({ kind: 'weak', held: !!st.wasHolding }); return; }
     api.onRelease({ kind: 'fly', sig: makeSig({ vx, vy, dx, dy, path: st.path }) });
   };
   stage.addEventListener('pointerup', end);
