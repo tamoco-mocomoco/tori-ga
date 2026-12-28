@@ -664,11 +664,9 @@ function syncOverlays() {
   for (const el of document.body.children) if (el.tagName !== 'SCRIPT') el.inert = !!top && el !== top;
   shownOverlay = top;
   if (top) {
-    // キーボードで開いたときは、押してほしいボタンを選んでおく。そうでなければカードそのもの（次の Tab がカードの中へ行く）。
-    // 結末カードは、場面を進めた Enter がつづけて押されても「もういちど」にならないよう、ボタンは選ばない
-    const want = byKeyboard && top.id !== 'ending'
-      ? top.querySelector('input:checked') || top.querySelector('.primary:not([hidden])') || top.querySelector('button:not([hidden]):not([data-close])')
-      : null;
+    // カードそのものを選ぶ（次の Tab がカードの中へ行く）。語りの設定をキーボードで開いたときだけ、いま選ばれている項目へ。
+    // ボタンは選ばない: 開いた Enter がつづけて押されたり、読みおわって Enter を押したりしたときに、何かがはじまってしまうので
+    const want = byKeyboard ? top.querySelector('input:checked') : null;
     (want || top.querySelector('.card, .ending-card'))?.focus({ preventScroll: true });
   } else {
     if (opener && opener !== document.body && opener.isConnected && !opener.hidden) opener.focus({ preventScroll: true });

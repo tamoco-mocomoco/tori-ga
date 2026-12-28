@@ -71,7 +71,9 @@ export class Stage {
     const p = view.toScreen(view.plate.perch);
     // 左右は、枝がまるごと見えて、どの向きにもはじける余白をとる
     const side = Math.min(W * 0.36, Math.max(birdSize * 1.5, W * 0.2));
-    return { x: clamp(p.x, side, W - side), y: clamp(p.y, Math.max(96, H * 0.17), H * 0.6) };
+    // 上下は、右上のボタンより下、語りより上。スマホを横にしたときは語りが画面の半分より上まで来るので、もっと上までにする
+    const low = H < 480 ? Math.max(104, H * 0.42) : H * 0.6;
+    return { x: clamp(p.x, side, W - side), y: clamp(p.y, Math.min(Math.max(96, H * 0.17), low), low) };
   }
 
   _apply(layer, view, tint) {
