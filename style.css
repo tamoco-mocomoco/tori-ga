@@ -283,7 +283,9 @@ button, input, select { font: inherit; color: inherit; }
   font-size: 22px; color: var(--ink-soft);
 }
 .eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .3em; color: var(--ink-soft); }
-.card h2 { margin: 0 0 18px; font-weight: 500; font-size: 24px; letter-spacing: .12em; }
+.card h2 { margin: 0 0 18px; font-weight: 500; font-size: 24px; letter-spacing: .12em; text-wrap: balance; }
+/* 見出しは、ことばのまとまりの途中で折り返さない */
+.nb { display: inline-block; }
 .moves { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
 .moves li { display: grid; grid-template-columns: 5em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
 .moves b { font-weight: 600; letter-spacing: .15em; color: var(--bird); }
