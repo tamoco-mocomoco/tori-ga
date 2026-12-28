@@ -125,9 +125,10 @@ export function seedScene(ctx) {
   const lines = [...(beat.lines[action.kind] || beat.lines.any || beat.lines.fly || Object.values(beat.lines)[0])];
   const sig = action.kind === 'fly' ? action.sig : null;
   // はじいた強さで、鳥の動きを語る1文が変わる
+  let mannerAt = -1; // はじき方に合わせて差しかえた文（AIは、この文を言いかえない）
   if (sig && beat.manner) {
     const how = sig.power < 0.4 ? 'soft' : sig.power > 0.7 ? 'strong' : null;
-    if (how && beat.manner[how]) lines[beat.manner.at || 0] = beat.manner[how];
+    if (how && beat.manner[how]) { mannerAt = beat.manner.at || 0; lines[mannerAt] = beat.manner[how]; }
   }
 
   let tint = beat.tint;
@@ -143,6 +144,7 @@ export function seedScene(ctx) {
   return {
     title: rail.titles[beatIdx],
     lines,
+    mannerAt,
     plateId: cand.plate.id,
     tint,
     fx,

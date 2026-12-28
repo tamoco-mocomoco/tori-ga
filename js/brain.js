@@ -113,6 +113,7 @@ const SHOTS = [
   ...shot('夕日', 'むこうにも、同じような屋根がならんでいた。', 'むこうにも、夕日に染まった同じような屋根がならんでいた。'),
   ...shot('高く、まっすぐに', '鳥は、壁をこえた。', '鳥は、高くまっすぐに飛んで、壁をこえた。'),
   ...shot('雨の音', 'だれも、気づかなかった。', '雨の音の中で、だれも気づかなかった。'),
+  ...shot('まっすぐに', '鳥は、窓のそばへ飛んだ。', '鳥は、まっすぐに窓のそばへ飛んだ。'),
   ...shot('低く、ふらふらと', '鳥は、ホームの屋根の下に入りこんだ。', '鳥は、低くふらふらと、ホームの屋根の下に入りこんだ。'),
   ...shot('雪', '朝の駅。', '雪のふる、朝の駅。'),
   ...shot('日ざし', '子どもは、音のするほうを探した。', '子どもは、日ざしの中で、音のするほうを探した。'),
@@ -134,14 +135,16 @@ export function readLine(text) {
  * - はじいて入った場面: 鳥の文に、飛び方（高さとゆらぎ）を足す
  * - もう1文に、空気を足す
  */
-export function planLines(lines, action, air) {
+export function planLines(lines, action, air, skip = -1) {
   const tasks = [];
-  const birdAt = lines.findIndex((l) => l.includes('鳥'));
-  if (action.kind === 'fly' && action.sig && birdAt >= 0) {
+  // skip = はじき方に合わせて、もう差しかえてある文。これは言いかえない
+  const birdAt = lines.findIndex((l, i) => i !== skip && l.includes('鳥'));
+  if (action.kind === 'fly' && action.sig && birdAt >= 0 && skip < 0) {
     const w = sigWords(action.sig);
-    tasks.push({ at: birdAt, hint: `${w.dir.slice(0, 2)}、${w.wobble}` });
+    // 横へ飛んだときは、飛び方だけ（「遠く」は、近くへおりる文と合わない）
+    tasks.push({ at: birdAt, hint: action.sig.dir === 'side' ? w.wobble : `${w.dir.slice(0, 2)}、${w.wobble}` });
   }
-  const rest = lines.map((_, i) => i).filter((i) => !tasks.some((t) => t.at === i));
+  const rest = lines.map((_, i) => i).filter((i) => i !== skip && !tasks.some((t) => t.at === i));
   if (air && rest.length) tasks.push({ at: pick(rest), hint: pick(WEATHER[air].hints) });
   return tasks;
 }
@@ -493,7 +496,7 @@ export class Brain {
     const scene = applyAir({ ...base, lines: [...base.lines], source: 'llm', rewritten: 0, air }, air, ctx);
     try {
       const t0 = performance.now();
-      for (const task of planLines(base.lines, ctx.action, air)) {
+      for (const task of planLines(base.lines, ctx.action, air, base.mannerAt ?? -1)) {
         if (performance.now() - t0 > 9000) break; // 鳥が飛んでいるあいだに、まにあうぶんだけ
         const draft = base.lines[task.at];
         const need = Math.max(1, sentences(draft));
