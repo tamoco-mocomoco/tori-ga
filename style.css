@@ -285,7 +285,8 @@ button, input, select { font: inherit; color: inherit; }
 .eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .3em; color: var(--ink-soft); }
 .card h2 { margin: 0 0 18px; font-weight: 500; font-size: 24px; letter-spacing: .12em; text-wrap: balance; }
 /* 見出しは、ことばのまとまりの途中で折り返さない */
-.nb { display: inline-block; }
+.nb { display: inline-block; font-style: inherit; }
+.you .nb { font-style: normal; }
 .moves { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
 .moves li { display: grid; grid-template-columns: 5em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
 .moves b { font-weight: 600; letter-spacing: .15em; color: var(--bird); }
@@ -336,7 +337,7 @@ button, input, select { font: inherit; color: inherit; }
 .deed { margin: 0; white-space: pre-line; text-wrap: balance; font-size: clamp(16px, 3.6vw, 19px); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 1s); }
 .deed + .deed { animation-delay: calc(var(--n, 6) * .36s + 2.1s); }
 .you { margin: 30px 0 0; font-size: 22px; letter-spacing: .3em; text-indent: .3em; opacity: 0; animation: chain 1.6s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 3.3s); }
-.you span { display: block; margin-top: 8px; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
+.you span { display: block; margin-top: 8px; text-wrap: balance; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
 .ending-card .actions { justify-content: center; margin-top: 34px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 4s); }
 /* ふれると、残りがすぐ出る */
 .ending.quick #chain li, .ending.quick .deed, .ending.quick .you, .ending.quick .ending-card .actions { animation-delay: 0s !important; animation-duration: .35s !important; }

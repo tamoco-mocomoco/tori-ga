@@ -497,6 +497,20 @@ async function landSparrow(sings) {
   if (ep === S.epoch) fledgling.setPose('perch');
 }
 
+/** 結末カードの文を入れる。せまい幅でも、読点や句点のあとでだけ折り返すように、まとまりごとに分ける */
+function setPhrases(el, text) {
+  el.replaceChildren();
+  String(text).split('\n').forEach((line, i) => {
+    if (i) el.append(document.createElement('br'));
+    for (const part of line.match(/[^、。]+[、。]?/g) || [line]) {
+      const span = document.createElement('span');
+      span.className = 'nb';
+      span.textContent = part;
+      el.append(span);
+    }
+  });
+}
+
 /** 若い鳥は、実をくわえて先に飛んでいく */
 async function flyOffFledgling() {
   const bs = birdSize();
@@ -523,8 +537,8 @@ function showEnding() {
     chain.append(li);
   });
   $('ending').style.setProperty('--n', S.history.length);
-  $('ending-deed').textContent = S.rail.deed;
-  $('ending-echo').textContent = S.rail.echo || 'それでも、何かが動いた。';
+  setPhrases($('ending-deed'), S.rail.deed);
+  setPhrases($('ending-echo'), S.rail.echo || 'それでも、何かが動いた。');
   clearCaption();
   $('ending').classList.remove('quick');
   $('ending').hidden = false;
