@@ -53,7 +53,7 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 
 - 位置は、絵の左上を `0 0`、右下を `1 1` とした割合
 - 「主役の位置」は、その場面でいちばん見せたいもの（人影、窓、歯車など）。寄るときの中心と、光の重ね層の中心になる
-- 「鳥がとまる位置」は、主役に重ならない、空いた静かな場所。枝は、コマの左右の近いほうのふちから生える
+- 「鳥がとまる位置」は、主役に重ならない、空いた静かな場所。枝は、コマの左右の近いほうのふちから生える。枝を描かない話（`perch: 'none'`。「こだま」と「巣立ち」）では、絵の中の物（机のふち、窓わく、巣）の上のふちに合わせる
 - 「何が描かれているか」は、いまは人が読むためのメモ
 
 ## 主題の一覧
@@ -179,6 +179,34 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `watari-3a` | 13341 | a row of large bright windows with bare tree branches outside, a faint tiny figure of a small child far away by the windows, a sheet of paper with one thin line, pale cream, soft green and light grey |
 | `watari-3b` | 13342 | a row of large bright windows with bare tree branches outside, a faint tiny figure of a small child far away by the windows, a sheet of paper with one thin line, pale cream, soft green and light grey |
 | `kotoba-3b` | 17342 | a bright window with a large tree outside, a faint tiny figure of two small children side by side far away at the window, warm sunlight, pale cream, warm yellow and soft green |
-| `kodama-4b` | 9443 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
+| `kodama-4b` | 9441 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
 | `maboroshi-1a` | 18172 | a dim misty room at night, one softly glowing pale rectangle of light, a faint tiny figure of a person in front of it, pale indigo, grey and cold white |
+| `eki-5b` | 3541 | morning light beyond a pale arch, a faint tiny figure of two people walking away side by side with long soft shadows, cream, pale gold and light blue |
+| `wakuchin-2a` | 7251 | a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow |
+| `haguruma-3a` | 2342 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
+| `haguruma-3b` | 2344 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
+| `shirabe-2a` | 15242 | a dim misty basement room, a small high window with a soft shaft of pale light, the faint long shape of a violin case in the corner, pale brown, grey and cream |
+| `shirabe-3a` | 15343 | a dim misty basement room, a small high window, a soft shaft of pale light falling on the faint pale brown shape of a violin, dust floating, pale brown, grey and cream |
+| `watari-2a` | 13242 | a low table by a pale window, a few open notebooks and a small cup on it, a snowy garden outside, pale cream and grey |
+| `watari-2b` | 13241 | a low table by a pale window, a few open notebooks and a small cup on it, a snowy garden outside, pale cream and grey |
+| `kodama-2a` | 9241 | a quiet room at night seen from a distance, the soft pale yellow glow of a small lamp on a desk, a small cup, a pale window, pale indigo, cream and soft yellow |
+| `kodama-2b` | 9243 | a quiet room at night seen from a distance, the soft pale yellow glow of a small lamp on a desk, a small cup, a pale window, pale indigo, cream and soft yellow |
+| `hama-5a` | 16572 | a wide clean white sandy beach, gentle pale blue waves, one small piece of driftwood, vast empty sand, white, cream and pale blue |
+| `haguruma-4a` | 2444 | three huge pale gear wheels standing still in mist as large soft round shapes, a soft shaft of pale light from above, blue-grey with a little rust brown |
+| `haguruma-4b` | 2442 | three huge pale gear wheels standing still in mist as large soft round shapes, a soft shaft of pale light from above, blue-grey with a little rust brown |
+| `kokkyo-3a` | 8341 | over the top of a pale wall, a small distant village in the mist, soft roofs, a few tiny warm lit windows, thin smoke, dusk, pale grey-violet, ochre and warm yellow |
+| `kokkyo-3b` | 8342 | over the top of a pale wall, a small distant village in the mist, soft roofs, a few tiny warm lit windows, thin smoke, dusk, pale grey-violet, ochre and warm yellow |
+| `wakuchin-5a` | 7542 | a town square in soft morning mist, pale houses with open windows, a faint tiny figure of people gathering far away, cream, pale gold, soft green and light blue |
+| `wakuchin-5b` | 7544 | a town square in soft morning mist, pale houses with open windows, a faint tiny figure of people gathering far away, cream, pale gold, soft green and light blue |
+| `kodama-1a` | 9143 | a quiet misty room at night, a softly glowing pale screen on a desk, a faint tiny figure of a person sitting before it far away, a pale window, pale indigo, grey and warm pale light |
+| `todai-2b` | 11242 | a small pale lighthouse on a rocky cape in night rain, one tiny warm light in its window, pale indigo, grey and warm amber |
+| `todai-4c` | 11441 | a small pale lighthouse at night, a wide soft beam of light sweeping over misty waves toward a tiny boat, pale indigo, grey and warm yellow |
+| `tane-2a` | 4241 | wide bare wet soil after rain, one very small green sprout low in the foreground, puddles reflecting the sky, soft rain clouds, pale grey-blue, ochre and a touch of fresh green |
+| `tane-3a` | 4343 | a thin young sapling in an empty lot, a small ring of stones around its base, spring light, pale green, cream and ochre |
+| `hyo-4a` | 12443 | a wide empty hall at night under soft warm lamps, two long pale tables with small piles of white paper, a faint tiny figure of a few people far away, pale grey-blue and warm amber |
+| `hyo-4b` | 12444 | a wide empty hall at night under soft warm lamps, two long pale tables with small piles of white paper, a faint tiny figure of a few people far away, pale grey-blue and warm amber |
+| `sudachi-1a` | 9642 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
+| `sudachi-1b` | 9644 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
+| `su-4a` | 14441 | an empty nest woven from twigs and strips of pale paper on a branch, soft light, pale cream, soft brown and ink blue |
+| `su-4b` | 14444 | an empty nest woven from twigs and strips of pale paper on a branch, soft light, pale cream, soft brown and ink blue |
 <!-- picks:end -->

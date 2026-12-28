@@ -81,7 +81,7 @@ export function frameFor(W, H, mode = 'game') {
     let top = Math.round(clamp(H * 0.076, 48, 84));
     if (mode === 'title') {
       const logoW = Math.round(Math.min(300, W - 80));
-      const ly = Math.round(clamp(H * 0.085, 52, 96));
+      const ly = Math.round(clamp(54 + (H - 640) * 0.275, 52, 110));
       f.title = { left: 0, width: W, top: ly, logoW };
       top = ly + Math.round(logoW * LOGO_RATIO) + 128; // 題字・ひとこと・ヒント2行のぶん
     }

@@ -73,7 +73,8 @@ function setHint(text, asTitle = false, guide = false) {
 /** 語りが段からはみ出したら、古い行から消す（小さい画面で、行が多いとき。ヒントの行にもかぶせない） */
 function fitCaption() {
   const hintOn = hint.classList.contains('on') && !hint.classList.contains('title');
-  const limit = Math.min(stage.frame.text.bottom, hintOn ? hint.getBoundingClientRect().top - 6 : Infinity);
+  const toastOn = toast.classList.contains('on');
+  const limit = Math.min(stage.frame.text.bottom, hintOn ? hint.getBoundingClientRect().top - 6 : Infinity, toastOn ? toast.getBoundingClientRect().top - 8 : Infinity);
   while (caption.children.length > 1 && caption.getBoundingClientRect().bottom > limit) caption.firstElementChild.remove();
 }
 /** 画面の幅が変わったら、語り・ヒント・お知らせの行の長さをそろえなおす */
@@ -89,6 +90,7 @@ function showToast(text, ms = 4600) {
   setPhrases(toast, text);
   balance(toast);
   toast.classList.add('on');
+  fitCaption();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('on'), ms);
 }
@@ -121,6 +123,7 @@ function demo(on) {
   if (on) {
     demoEl.style.left = `${bird.x}px`;
     demoEl.style.top = `${bird.y}px`;
+    demoEl.classList.toggle('flat', S.phase === 'title' || stage.mode === 'title');
   }
   demoEl.classList.toggle('on', !!on);
 }
@@ -157,7 +160,7 @@ function drawPerch(p, kind = 'twig') {
   const f = stage.frame, bs = f.bs, x = p.x, y = p.y;
   S.perchKind = kind;
   // 鳥と同じく、水彩のにじみをかける。細い線は自分の大きさをもとにできないので、範囲は画面の座標で決める
-  const wet = (blur) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${f.left - 12}" y="${y - bs * 1.2}" width="${f.side + 24}" height="${bs * 2.4}" color-interpolation-filters="sRGB">
+  const wet = (blur) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${kind === 'hyphen' ? x - bs : f.left - 12}" y="${y - bs * 1.2}" width="${kind === 'hyphen' ? bs * 2 : f.side + 24}" height="${bs * 2.4}" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11" result="wob"/>
 <feDisplacementMap in="SourceGraphic" in2="wob" scale="${blur * 4}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
 <feGaussianBlur in="shape" stdDeviation="${blur * 0.6}" result="soft"/>
@@ -354,7 +357,7 @@ function placeTitleBird() {
   drawPerch(S.perch, 'hyphen');
   // ヒントは、題字と「鳥が、トリガー。」の下
   const wide = f.spread && !f.low;
-  hint.style.setProperty('--hint-y', `${Math.round(t.top + t.logoW * (108 / 340) + (wide ? 18 + 26 : 14 + 23) + 14)}px`);
+  document.documentElement.style.setProperty('--hint-y', `${Math.round(t.top + t.logoW * (108 / 340) + (wide ? 18 + 26 : 14 + 23) + 14)}px`);
 }
 
 /** 説明のページのあいだ、鳥は、空のコマのまんなかの枝にいる */
@@ -865,7 +868,7 @@ function refit() {
   const view = stage.relayout();
   wind(0);
   if (!$('ending').hidden) drawChainPath(true);
-  if (S.phase === 'title') { placeTitleBird(); demo(demoEl.classList.contains('on')); return; }
+  if (S.phase === 'title' && stage.frame.title) { placeTitleBird(); demo(demoEl.classList.contains('on')); return; }
   if (bird.moving || fledgling.moving) { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 200); return; }
   // 説明のページ: 空のコマのまんなかの枝へ
   if (S.intro) { S.perch = introPerch(); bird.set(S.perch.x, S.perch.y); drawPerch(S.perch, 'twig'); return; }

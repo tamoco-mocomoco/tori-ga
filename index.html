@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <main id="stage" aria-label="鳥のいる画面。鳥をはじくと飛びます">
@@ -57,7 +57,7 @@
     <div id="bird2" class="bird small gone" aria-hidden="true"></div>
     <div id="bird" class="bird" aria-hidden="true"></div>
     <!-- はじき方の見本: 鳥から、えんぴつの点線の弧がのびる -->
-    <svg id="demo" viewBox="0 0 160 110" aria-hidden="true"><path class="arc" d="M8 100Q62 34 146 16"/><path class="tip" d="M129 9L148 15L137 31"/></svg>
+    <svg id="demo" viewBox="0 0 160 110" preserveAspectRatio="none" aria-hidden="true"><path class="arc" d="M8 100Q62 34 146 16"/><path class="tip" d="M129 9L148 15L137 31"/></svg>
   </main>
   <!-- 通ってきたコマ（小さな絵）のならび -->
   <ol id="steps" aria-hidden="true"></ol>
@@ -124,16 +124,20 @@
   <!-- はじめに（最初の1回だけ） -->
   <section id="welcome" class="overlay first" hidden>
     <div class="card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="wel-a">
       <img class="card-logo" src="img/logo-mark.svg" alt="tori-ga" width="170" height="63">
       <p class="eyebrow">はじめに</p>
       <h2 id="welcome-title"><span class="nb">物語を、</span><span class="nb">AIに語らせますか。</span></h2>
       <p class="lead">tori-ga は、鳥をはじいて飛ばすと物語がはじまるゲームです。AIを使うと、あなたの端末の中で動くAIが、鳥の動きに合わせて、その場で語りなおします。物語の内容は、どこにも送信しません。</p>
+      </div>
+      <div class="wel-b">
       <p class="fine" id="welcome-note"></p>
       <div class="actions">
         <button id="welcome-ai" class="primary" type="button">AIを読みこんで、はじめる</button>
         <button id="welcome-seed" class="ghost" type="button">AIなしで、すぐ遊ぶ</button>
       </div>
       <p class="fine">あとから、右上のボタンでいつでも変えられます。</p>
+      </div>
     </div>
   </section>
 
@@ -171,6 +175,6 @@
     </div>
   </section>
 
-  <script type="module" src="js/main.js?v=21"></script>
+  <script type="module" src="js/main.js?v=22"></script>
 </body>
 </html>

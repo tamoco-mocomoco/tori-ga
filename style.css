@@ -230,6 +230,10 @@ body.glide #panel, body.glide #frame-line { transition: left .8s ease, top .8s e
   margin: calc(var(--bs) * -1.5) 0 0 calc(var(--bs) * .35);
   opacity: 0; transition: opacity .5s ease;
 }
+/* タイトルでは、低く寝かせる（右上のボタンを指して見えないように） */
+#demo.flat { width: calc(var(--bs) * 1.8); height: calc(var(--bs) * .6); margin-top: calc(var(--bs) * -1.05); }
+#demo.flat path { vector-effect: non-scaling-stroke; stroke-width: 1.5; }
+#demo.flat .arc { stroke-dasharray: .1 5; }
 #demo path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
 #demo .arc { stroke-dasharray: .1 8; }
 #demo.on { opacity: 1; animation: demo 3.2s ease-in-out infinite; }
@@ -347,8 +351,8 @@ body.spread #hint.guide { background-position: left bottom; }
 /* お知らせ: 紙の切れはし */
 #toast {
   /* left: 50% で置くと、箱が画面の半分の幅までしか広がらないので、左右 0 と margin: auto でまんなかへ */
-  position: fixed; left: 0; right: 0; top: max(52px, calc(env(safe-area-inset-top) + 48px)); z-index: 30;
-  transform: translateY(-8px);
+  position: fixed; left: 0; right: 0; bottom: max(52px, calc(env(safe-area-inset-bottom) + 44px)); z-index: 30;
+  transform: translateY(8px);
   width: fit-content; max-width: min(90vw, 30em); margin: 0 auto;
   text-align: center;
   padding: 10px 18px; border-radius: 3px;
@@ -358,13 +362,23 @@ body.spread #hint.guide { background-position: left bottom; }
   opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease;
 }
 #toast.on { opacity: 1; transform: none; }
+/* 見開きでは、語りの段の中（ヒントの行のすぐ上）に、左そろえで */
+body.spread #toast { left: var(--tx); right: auto; margin: 0; max-width: var(--tw); text-align: left; bottom: calc(var(--hb) + 34px); }
+/* タイトル（縦長）: コマの下の余白のまんなかに。余白のない画面では、ヒントの行のところに出し、そのあいだヒントは消す */
+body:not(.spread)[data-mode="title"] #toast { bottom: max(12px, calc((100dvh - var(--fy) - var(--fs)) / 2 - 34px)); }
+@media (max-height: 720px) {
+  body:not(.spread)[data-mode="title"] #toast { bottom: auto; top: var(--hint-y, 30vh); }
+  body:not(.spread)[data-mode="title"]:has(#toast.on) #hint { opacity: 0; }
+}
+/* タイトル（横向きのスマホ）: ヒントの下に */
+body.low[data-mode="title"] #toast { bottom: 14px; }
 
 /* ---------- 重ねて出すカード: 紙を1枚かぶせる ---------- */
 .overlay {
   position: fixed; inset: 0; z-index: 20;
   display: flex; /* カードは margin: auto でまんなかへ。画面より長いときも、上と下が切れない */
   padding: 20px 20px max(24px, calc(env(safe-area-inset-bottom) + 20px));
-  background: rgba(244, 240, 232, .94);
+  background: var(--paper);
   animation: fade .5s ease;
   overflow-y: auto;
   -webkit-user-select: text; user-select: text;
@@ -381,6 +395,12 @@ body.spread #hint.guide { background-position: left bottom; }
 /* はじめての画面は、カードにしない。紙の上に、題字と、2つの選び方を書く */
 .overlay.first { background: var(--paper); animation-duration: 1.2s; }
 .overlay.first .card { background: none; border: 0; text-align: center; padding: 10px 8px; }
+body.low .overlay.first .card { display: flex; align-items: center; gap: 32px; width: min(100%, 48em); max-width: none; padding: 0 8px; text-align: left; }
+body.low .overlay.first .card > div { flex: 1 1 0; min-width: 0; }
+body.low .overlay.first .card-logo { display: none; }
+body.low .overlay.first .lead { line-height: 1.75; margin-bottom: 0; }
+body.low .overlay.first .actions { align-items: flex-start; margin-top: 6px; }
+body.low .overlay.first .fine { margin-top: 4px; }
 .overlay.first .actions { justify-content: center; flex-direction: column; align-items: center; gap: 2px; }
 .card-logo { display: block; margin: 0 auto 26px; width: 170px; height: auto; }
 .close-btn {
@@ -418,7 +438,9 @@ body.spread #hint.guide { background-position: left bottom; }
 .mode input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--paper-top), 0 0 0 4px var(--ink); }
 .mode b { display: block; font-weight: 600; letter-spacing: .1em; }
 .mode small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
-.mode.off { opacity: .45; }
+.mode.off { cursor: default; }
+.mode.off input { border-style: dashed; opacity: .5; cursor: default; }
+.mode.off b { color: var(--ink-soft); font-weight: 400; }
 .mode b em { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .5em; }
 .mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
 
@@ -437,7 +459,7 @@ body.spread #hint.guide { background-position: left bottom; }
 }
 
 /* ---------- 結末: 通ってきたコマを、鳥の道でつなぐ ---------- */
-.overlay.ending { background: rgba(244, 240, 232, .96); animation-duration: 2.2s; }
+.overlay.ending { animation-duration: 2.2s; }
 .ending-card { width: min(100%, 26em); margin: auto; text-align: center; padding: 20px 0; --cs: min(60px, calc((100vw - 72px) / 5)); --cg: 8px; }
 @media (min-width: 900px) { .ending-card { width: min(100%, 36em); --cs: 96px; --cg: 14px; } }
 /* 横向きのスマホ: 左に通ってきたコマ、右に結びのことば（1画面におさめる） */

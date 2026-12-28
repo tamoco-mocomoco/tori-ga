@@ -62,7 +62,7 @@ export const RAILS = [
       },
       {
         goal: '子どもが椅子から立ち上がり、はじめて自分の手で窓をあける。外の風が入る、手をのばすなど、外へ向かう動き。',
-        bird: 'perch', tint: 'warm', fx: ['light', 'glow', 'petals'],
+        bird: 'perch', tint: 'none', fx: ['light', 'glow', 'petals'],
         manner: { soft: '鳥が、ひとつむこうの枝へ、そっと移った。', strong: '鳥が、中庭のむこうはしの枝まで飛んだ。' },
         lines: {
           fly: ['鳥が、少し遠くの枝へ飛んだ。', '子どもは見失うまいと、椅子から立ち上がった。', 'はじめて、自分の手で窓をあけた。'],
@@ -439,7 +439,7 @@ export const RAILS = [
   {
     id: 'kodama',
     name: 'こだま',
-    sky: 'night', perch: 'wire',
+    sky: 'night', perch: 'none',
     as: '画面のなかで、人のことばを返すAI',
     titles: ['夜の机', 'はなし相手', '毎晩', 'ある夜', 'あいた扉'],
     premise: '夜、ひとりで暮らす人の机に、光る画面がある。鳥は、その画面のなかで人のことばを返すAI。鳥は覚えたことばをつなげて返すだけで、意味は知らない。けれど人は、そこに意味を聞きとる。',
@@ -871,7 +871,7 @@ export const RAILS = [
       },
       {
         goal: 'となりの子が絵を指さして「とり」と言う。子どもがそれをくり返す。はじめて通じたことば。',
-        bird: 'perch', tint: 'warm', fx: ['light', 'glow'],
+        bird: 'perch', tint: 'none', fx: ['light', 'glow'],
         lines: {
           fly: ['鳥が、枝から枝へ飛んだ。', 'となりの子が、指をさして「とり」と言った。', 'その子は、小さな声でくり返した。'],
           sing: ['鳥が鳴いた。', '「とり」と、となりの子が絵を指さした。', '「とり」と、その子も言った。'],
