@@ -185,13 +185,21 @@ export const TINTS = {
 
 const num = (s) => s.trim().split(/\s+/).map(Number);
 
+// スマホを横にしたとき（絵が横長の帯に切りとられる）だけ使う、鳥のとまる位置。
+// いつもの位置だと帯の外になり、鳥が人の体のそばに来てしまう絵に指定する
+const WIDE_PERCH = {
+  'eki-5b': [.20, .45], // ふたりのあいだ → 左の壁ぎわ
+  'kodama-4b': [.72, .30], // 人の首のうしろ → 灯りのかさのふち
+};
+
 export const PLATES = new Map();
 for (const row of TABLE.trim().split('\n')) {
   const [id, subject, perch, desc, where] = row.split('|').map((c) => c.trim());
   if (!id) continue;
   const [sx, sy] = num(subject), [px, py] = num(perch);
   // indoor: 部屋の中の絵。雨や雪の重ね層は使わない（室内に降って見えるため）
-  PLATES.set(id, { id, subject: { x: sx, y: sy }, perch: { x: px, y: py }, desc, indoor: where === 'in', src: `img/plates/${id}.jpg` });
+  const wide = WIDE_PERCH[id];
+  PLATES.set(id, { id, subject: { x: sx, y: sy }, perch: { x: px, y: py }, perchWide: wide ? { x: wide[0], y: wide[1] } : null, desc, indoor: where === 'in', src: `img/plates/${id}.jpg` });
 }
 
 export const plateById = (id) => PLATES.get(id);

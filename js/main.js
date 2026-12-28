@@ -784,7 +784,7 @@ async function showWelcome() {
 
 // ---------- はじまり ----------
 // ?debug をつけて開くと、コンソールから中身をのぞける（window.toriga）
-if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage };
+if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage, bird, drawPerch };
 
 // カードの説明文も、ことばのまとまりで折り返すようにする
 for (const el of document.querySelectorAll('.card .lead, .card .fine, .card .moves span')) phraseify(el);

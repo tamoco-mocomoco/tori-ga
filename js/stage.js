@@ -40,6 +40,14 @@ function fxDoc(html) {
 <meta name="color-scheme" content="light"><style>${BASE_CSS}</style></head><body>${DEFS}${html || ''}</body></html>`;
 }
 
+/** これより低い画面は「スマホを横にしたとき」として扱う */
+const LOW_H = 480;
+/** 鳥がとまれる上下の範囲。横向きでは語りが画面の半分より上まで来るので、下の限りを上げる */
+function perchBand(H) {
+  const hi = H < LOW_H ? Math.max(104, H * 0.42) : H * 0.6;
+  return [Math.min(Math.max(96, H * 0.17), hi), hi];
+}
+
 export class Stage {
   constructor(root) {
     this.root = root;
@@ -57,23 +65,33 @@ export class Stage {
   layout(plate, zoom = 1) {
     const { W, H } = this.size;
     const size = Math.max(W, H) * zoom;
-    const f = { x: plate.subject.x * 0.65 + plate.perch.x * 0.35, y: plate.subject.y * 0.65 + plate.perch.y * 0.35 };
+    // 横向きのときだけ、鳥のとまる位置を変える絵がある（plates.js の WIDE_PERCH）
+    const perch = (H < LOW_H && plate.perchWide) || plate.perch;
+    const f = { x: plate.subject.x * 0.65 + perch.x * 0.35, y: plate.subject.y * 0.65 + perch.y * 0.35 };
     const left = clamp(W / 2 - f.x * size, W - size, 0);
-    const top = clamp(H * 0.42 - f.y * size, H - size, 0);
+    let top = clamp(H * 0.42 - f.y * size, H - size, 0);
+    // スマホを横にしたときは、絵のごく一部（横長の帯）しか見えない。鳥のとまる場所が帯の外なら、
+    // 主役が見えなくならない範囲で、絵のほうを上下にずらして、とまる場所を帯の中へ入れる
+    if (H < LOW_H) {
+      const [lo, hi] = perchBand(H);
+      const py = top + perch.y * size, sy = top + plate.subject.y * size;
+      const want = py > hi ? hi - py : py < lo ? lo - py : 0;
+      top = clamp(top + clamp(want, Math.min(0, H * 0.1 - sy), Math.max(0, H * 0.5 - sy)), H - size, 0);
+    }
     const toScreen = (p) => ({ x: left + p.x * size, y: top + p.y * size });
     const pct = (p) => { const s = toScreen(p); return { x: clamp((s.x / W) * 100, 4, 96), y: clamp((s.y / H) * 100, 4, 96) }; };
-    return { plate, zoom, left, top, size, toScreen, subject: pct(plate.subject), W, H };
+    return { plate, perch, zoom, left, top, size, toScreen, subject: pct(plate.subject), W, H };
   }
 
   /** 鳥がとまる位置（画面座標）。語りやボタンに重ならない範囲におさめる */
   perchPoint(view, birdSize) {
     const { W, H } = view;
-    const p = view.toScreen(view.plate.perch);
+    const p = view.toScreen(view.perch);
     // 左右は、枝がまるごと見えて、どの向きにもはじける余白をとる
     const side = Math.min(W * 0.36, Math.max(birdSize * 1.5, W * 0.2));
-    // 上下は、右上のボタンより下、語りより上。スマホを横にしたときは語りが画面の半分より上まで来るので、もっと上までにする
-    const low = H < 480 ? Math.max(104, H * 0.42) : H * 0.6;
-    return { x: clamp(p.x, side, W - side), y: clamp(p.y, Math.min(Math.max(96, H * 0.17), low), low) };
+    // 上下は、右上のボタンより下、語りより上
+    const [lo, hi] = perchBand(H);
+    return { x: clamp(p.x, side, W - side), y: clamp(p.y, lo, hi) };
   }
 
   _apply(layer, view, tint) {
