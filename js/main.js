@@ -355,7 +355,7 @@ function placeTitleBird() {
   bird.stop(); bird.setPose('perch'); bird.face(1); bird.tilt(0);
   bird.set(S.perch.x, S.perch.y);
   drawPerch(S.perch, 'hyphen');
-  // ヒントは、題字と「鳥が、トリガー。」の下
+  // ヒントは、題字と、その下のひとことの下
   const wide = f.spread && !f.low;
   document.documentElement.style.setProperty('--hint-y', `${Math.round(t.top + t.logoW * (108 / 340) + (wide ? 18 + 26 : 14 + 23) + 14)}px`);
 }
