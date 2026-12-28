@@ -8,6 +8,7 @@ import { Stage } from './stage.js';
 import { RAILS, PROLOGUE, pickRail, railById } from './rails.js';
 import { platesFor, skyPlate, preload } from './plates.js';
 import { renderFx, flightFx, titleFx, flightLine, seedScene } from './seeds.js';
+import { setPhrases, phraseify } from './phrase.js';
 import { Brain, MODELS, modelByKey } from './brain.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,14 +58,23 @@ const nextTap = () => new Promise((resolve) => { tapWaiter = resolve; });
 function setHint(text, asTitle = false, guide = false) {
   hint.classList.toggle('title', asTitle);
   hint.classList.toggle('guide', guide);
-  if (!text) { hint.classList.remove('on'); return; }
-  hint.textContent = text;
+  if (!text) { hint.classList.remove('on'); liftCaption(); return; }
+  setPhrases(hint, text);
   hint.classList.add('on');
+  liftCaption();
 }
+
+/** ヒントの帯が2行になったら、そのぶん語りを上へ寄せる（帯が語りの最後の行にかぶらないように） */
+function liftCaption() {
+  const on = hint.classList.contains('on') && !hint.classList.contains('title');
+  const top = on ? Math.round(innerHeight - hint.getBoundingClientRect().top) : 0;
+  caption.style.setProperty('--hint-top', `${top}px`);
+}
+addEventListener('resize', liftCaption);
 
 let toastTimer = 0;
 function showToast(text, ms = 4600) {
-  toast.textContent = text;
+  setPhrases(toast, text);
   toast.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('on'), ms);
@@ -80,7 +90,7 @@ async function say(lines, { hold = 1900, onLine } = {}) {
   for (let i = 0; i < lines.length; i++) {
     for (const old of caption.children) old.classList.add('old');
     const p = document.createElement('p');
-    p.textContent = lines[i];
+    setPhrases(p, lines[i]);
     caption.append(p);
     requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
     if (onLine) onLine(i);
@@ -497,20 +507,6 @@ async function landSparrow(sings) {
   if (ep === S.epoch) fledgling.setPose('perch');
 }
 
-/** 結末カードの文を入れる。せまい幅でも、読点や句点のあとでだけ折り返すように、まとまりごとに分ける */
-function setPhrases(el, text) {
-  el.replaceChildren();
-  String(text).split('\n').forEach((line, i) => {
-    if (i) el.append(document.createElement('br'));
-    for (const part of line.match(/[^、。]+[、。]?/g) || [line]) {
-      const span = document.createElement('span');
-      span.className = 'nb';
-      span.textContent = part;
-      el.append(span);
-    }
-  });
-}
-
 /** 若い鳥は、実をくわえて先に飛んでいく */
 async function flyOffFledgling() {
   const bs = birdSize();
@@ -668,16 +664,17 @@ function loadText(st) {
 let wasLoading = false;
 brain.onStatus = (st) => {
   const loading = st.state === 'loading';
-  $('ai-chip-text').textContent = loading ? `AI準備中${pct(st)}` : `語り：${brain.label}`;
+  // せまい画面で「とばす」ボタンと並ぶときは、.wide のところを CSS でかくして短くする
+  $('ai-chip-text').innerHTML = loading ? `AI<span class="wide">準備中</span>${pct(st)}` : `<span class="wide">語り：</span>${brain.label}`;
   $('ai-chip').classList.toggle('ai', brain.usesAI);
   $('ai-chip').classList.toggle('loading', loading);
   const bar = $('load-bar');
   bar.classList.toggle('on', loading);
   bar.classList.toggle('wait', loading && st.phase !== 'download');
   bar.firstElementChild.style.width = `${Math.round((st.progress || 0) * 100)}%`;
-  $('ai-status').textContent = loading
+  setPhrases($('ai-status'), loading
     ? `「${st.label}」を${st.phase === 'download' ? 'ダウンロードしています' : '準備しています'}${loadText(st)}`
-    : st.state === 'error' ? `読みこめませんでした: ${st.message}` : '';
+    : st.state === 'error' ? `読みこめませんでした: ${st.message}` : '');
   if (wasLoading && st.state === 'ready') showToast(S.rail && !S.rail.prologue ? 'AIの準備ができました。次の場面から、AIが語ります。' : 'AIの準備ができました。ここからは、AIが語ります。');
   // 遊んでいる途中でAIが止まったときは、選んだ頭脳の記憶は残す（次に開いたとき、また試せるように）
   if (st.state === 'error' && st.stalled) showToast('AIが止まってしまいました。用意された語りで続けます。');
@@ -707,6 +704,7 @@ async function openSheet() {
     const more = m.kind === 'builtin' && ok && cap.builtin !== 'available' ? ' はじめて使うときは、ブラウザがモデルを取得します。' : '';
     return `<label class="mode${ok ? '' : ' off'}"><input type="radio" name="model" value="${m.key}"${ok ? '' : ' disabled'}${m.key === current ? ' checked' : ''}><span><b>${m.label}<i>${m.size}</i>${m.key === cap.best ? '<em>おすすめ</em>' : ''}</b><small>${why}${more}</small></span></label>`;
   }).join('');
+  phraseify($('model-list'));
   $('ai-sheet').hidden = false;
 }
 $('ai-chip').addEventListener('click', openSheet);
@@ -726,11 +724,11 @@ $('ai-save').addEventListener('click', () => {
 async function showWelcome() {
   const cap = await capabilities();
   const best = cap.best && modelByKey(cap.best);
-  $('welcome-note').textContent = !best
+  setPhrases($('welcome-note'), !best
     ? 'このブラウザではAIを動かせません（内蔵AIも WebGPU もありません）。用意された語りで遊べます。'
     : best.kind === 'builtin'
       ? (cap.builtin === 'available' ? 'ブラウザに入っているAIを使います。ダウンロードは不要です。' : 'ブラウザに入っているAIを使います。はじめて使うときは、ブラウザがモデルを取得します。')
-      : `最初の1回だけ、${best.size}のモデルをダウンロードします（Wi-Fi 推奨）。待っているあいだに、このゲームの説明と、短いお話を用意しています。`;
+      : `最初の1回だけ、${best.size}のモデルをダウンロードします（Wi-Fi 推奨）。待っているあいだに、このゲームの説明と、短いお話を用意しています。`);
   $('welcome-ai').hidden = !best;
   $('welcome-seed').textContent = best ? 'AIなしで、すぐ遊ぶ' : 'はじめる';
   $('welcome-seed').classList.toggle('primary', !best);
@@ -748,6 +746,9 @@ async function showWelcome() {
 // ---------- はじまり ----------
 // ?debug をつけて開くと、コンソールから中身をのぞける（window.toriga）
 if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage };
+
+// カードの説明文も、ことばのまとまりで折り返すようにする
+for (const el of document.querySelectorAll('.card .lead, .card .fine, .card .moves span')) phraseify(el);
 
 async function boot() {
   const saved = store.get('toriga.model', null);

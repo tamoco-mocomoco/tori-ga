@@ -209,18 +209,19 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- 語り ---------- */
 #caption {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  padding: 18vh 20px max(76px, calc(env(safe-area-inset-bottom) + 68px)); /* 下は、ヒントの帯のぶんをあけておく */
+  /* 下は、ヒントの帯のぶんをあけておく。帯が2行になったら、そのぶん上へ寄せる（--hint-top は main.js が入れる） */
+  padding: 18vh 20px max(76px, calc(env(safe-area-inset-bottom) + 68px), calc(var(--hint-top, 0px) + 18px));
   text-align: center; pointer-events: none;
   background: linear-gradient(to top, rgba(244, 240, 232, .94) 0%, rgba(244, 240, 232, .8) 45%, rgba(244, 240, 232, 0) 100%);
-  opacity: 0; transition: opacity 1s ease;
+  opacity: 0; transition: opacity 1s ease, padding-bottom .5s ease;
 }
 #caption.on { opacity: 1; }
 #caption p {
   margin: 0 auto; max-width: 30em;
   font-size: clamp(15px, 1.6vw + 10px, 23px);
   line-height: 2.05; letter-spacing: .1em;
-  /* せまい画面で折り返すとき、1文字だけ残さず、ことばの切れ目で折る */
-  text-wrap: balance; line-break: strict; word-break: auto-phrase;
+  /* せまい画面で折り返すとき、行の長さをそろえる。ことばの切れ目で折るのは、js/phrase.js が文を .nb に分けてやる */
+  text-wrap: balance; line-break: strict;
   color: var(--ink);
   opacity: 0; filter: blur(5px); transform: translateY(5px);
   transition: opacity 1.1s ease, filter 1.1s ease, transform 1.1s ease;
@@ -240,21 +241,25 @@ button, input, select { font: inherit; color: inherit; }
   opacity: 0; transition: opacity .6s ease;
 }
 #hint.on { opacity: 1; }
+/* せまい画面では、ヒントが1行におさまりやすいように、少し小さく */
+@media (max-width: 380px) { #hint:not(.title) { font-size: 14px; } }
 /* 練習中の案内は、もうひとまわり目立たせる */
 #hint.guide { letter-spacing: .06em; padding: 7px 20px; background: rgba(251, 248, 242, .94); box-shadow: 0 0 0 1px rgba(226, 87, 60, .45), 0 6px 20px rgba(74, 67, 64, .1); }
 #hint.title { bottom: auto; top: calc(var(--hint-y, 70vh)); width: auto; max-width: none; padding: 0; border-radius: 0; background: none; font-size: 15px; letter-spacing: .2em; line-height: 2; color: var(--ink); text-shadow: 0 0 8px rgba(251, 248, 242, .9); }
 #hint.title.on { animation: wait 2.2s ease-in-out infinite alternate; }
 
 #toast {
-  position: fixed; left: 50%; top: max(60px, calc(env(safe-area-inset-top) + 52px)); z-index: 30;
-  transform: translate(-50%, -8px);
-  max-width: min(90vw, 30em);
+  /* left: 50% で置くと、箱が画面の半分の幅までしか広がらないので、左右 0 と margin: auto でまんなかへ */
+  position: fixed; left: 0; right: 0; top: max(60px, calc(env(safe-area-inset-top) + 52px)); z-index: 30;
+  transform: translateY(-8px);
+  width: fit-content; max-width: min(90vw, 30em); margin: 0 auto;
+  text-align: center; text-wrap: balance;
   padding: 10px 18px; border-radius: 14px;
   background: rgba(74, 67, 64, .88); color: #FBF8F2;
   font-size: 13px; letter-spacing: .06em; line-height: 1.7;
   opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease;
 }
-#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast.on { opacity: 1; transform: none; }
 
 /* ---------- 重ねて出すカード ---------- */
 .overlay {
@@ -366,6 +371,8 @@ button, input, select { font: inherit; color: inherit; }
 #load-bar i { display: block; height: 100%; width: 0; background: var(--bird); transition: width .4s ease; }
 #load-bar.wait i { width: 100% !important; animation: wait 1.2s ease-in-out infinite alternate; }
 #skip-btn { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 12; }
+/* せまい画面で「とばす」ボタンが出ているあいだは、右上の文字を短くして重ならないようにする */
+@media (max-width: 380px) { #skip-btn:not([hidden]) ~ #top .wide { display: none; } }
 .chip.loading .chip-dot { background: var(--bird); animation: wait .8s ease-in-out infinite alternate; }
 .lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
 .mode.off { opacity: .45; }
