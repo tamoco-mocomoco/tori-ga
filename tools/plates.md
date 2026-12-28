@@ -138,4 +138,5 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 - `todai-1a`・`1b` は、生成後に灯室の光を暗く塗りなおした（場面1は「灯を消していた」ため）。
 - 外した絵: `hyo-1a`、`shirabe-2b`、`shirabe-3b`（部屋の中に窓がなく、鳥が室内に浮いて見える）、`hama-5b`（流木と布が、人のように見えるおそれ）。この場面は絵が1枚。
 - 部屋の中の絵は、鳥のとまる位置を窓ガラスのうえに置く（鳥が外にいるように見せる）。表の5列めに `in` をつけると、雨や雪を降らせない。
-
+- `hama-5a` は、人が大人に見えたので、人のいない絵に作りなおした（seed 16539。主題: a wide clean white sandy beach in summer light, gentle clear turquoise waves, a small piece of driftwood, vast empty sand）。鳥のとまる位置は流木のすぐうえ。
+- `maboroshi-1a`・`1b` は、光る画面が見えるように作りなおした（seed 18135。主題: a dark room at night, one large softly glowing rectangular computer screen on a desk, a faint dark silhouette of a person seen from behind sitting in front of the screen）。鳥のとまる位置は画面のなか。
