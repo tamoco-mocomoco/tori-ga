@@ -306,6 +306,11 @@ button, input, select { font: inherit; color: inherit; }
   appearance: none; cursor: pointer;
   height: 46px; padding: 0 24px; border-radius: 999px;
   font-size: 15px; letter-spacing: .16em;
+  white-space: nowrap; max-width: 100%;
+}
+/* とてもせまい幅では、ボタンの文字が1行におさまるように、少しつめる */
+@media (max-width: 360px) {
+  .primary, .ghost { padding: 0 16px; font-size: 14px; letter-spacing: .08em; }
 }
 .primary { border: 0; background: var(--ink); color: #FBF8F2; }
 .ghost { border: 1px solid rgba(74, 67, 64, .25); background: none; color: var(--ink-soft); }
