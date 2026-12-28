@@ -220,8 +220,8 @@ button, input, select { font: inherit; color: inherit; }
   margin: 0 auto; max-width: 30em;
   font-size: clamp(15px, 1.6vw + 10px, 23px);
   line-height: 2.05; letter-spacing: .1em;
-  /* せまい画面で折り返すとき、行の長さをそろえる。ことばの切れ目で折るのは、js/phrase.js が文を .nb に分けてやる */
-  text-wrap: balance; line-break: strict;
+  /* せまい画面で折り返すとき、ことばの切れ目で折って、行の長さをそろえる。どちらも js/phrase.js がやる */
+  line-break: strict;
   color: var(--ink);
   opacity: 0; filter: blur(5px); transform: translateY(5px);
   transition: opacity 1.1s ease, filter 1.1s ease, transform 1.1s ease;
@@ -237,7 +237,7 @@ button, input, select { font: inherit; color: inherit; }
   margin: 0; text-align: center; pointer-events: none;
   width: fit-content; max-width: calc(100vw - 24px); margin: 0 auto; padding: 5px 18px; border-radius: 999px;
   background: rgba(251, 248, 242, .82);
-  font-size: 15px; letter-spacing: .1em; line-height: 1.8; color: var(--ink); white-space: pre-line; text-wrap: balance;
+  font-size: 15px; letter-spacing: .1em; line-height: 1.8; color: var(--ink); white-space: pre-line;
   opacity: 0; transition: opacity .6s ease;
 }
 #hint.on { opacity: 1; }
@@ -253,7 +253,7 @@ button, input, select { font: inherit; color: inherit; }
   position: fixed; left: 0; right: 0; top: max(60px, calc(env(safe-area-inset-top) + 52px)); z-index: 30;
   transform: translateY(-8px);
   width: fit-content; max-width: min(90vw, 30em); margin: 0 auto;
-  text-align: center; text-wrap: balance;
+  text-align: center;
   padding: 10px 18px; border-radius: 14px;
   background: rgba(74, 67, 64, .88); color: #FBF8F2;
   font-size: 13px; letter-spacing: .06em; line-height: 1.7;

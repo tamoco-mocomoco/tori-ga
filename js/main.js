@@ -8,7 +8,7 @@ import { Stage } from './stage.js';
 import { RAILS, PROLOGUE, pickRail, railById } from './rails.js';
 import { platesFor, skyPlate, preload } from './plates.js';
 import { renderFx, flightFx, titleFx, flightLine, seedScene } from './seeds.js';
-import { setPhrases, phraseify } from './phrase.js';
+import { setPhrases, phraseify, balance } from './phrase.js';
 import { Brain, MODELS, modelByKey } from './brain.js';
 
 const $ = (id) => document.getElementById(id);
@@ -61,6 +61,7 @@ function setHint(text, asTitle = false, guide = false) {
   if (!text) { hint.classList.remove('on'); liftCaption(); return; }
   setPhrases(hint, text);
   hint.classList.add('on');
+  balance(hint);
   liftCaption();
 }
 
@@ -70,11 +71,18 @@ function liftCaption() {
   const top = on ? Math.round(innerHeight - hint.getBoundingClientRect().top) : 0;
   caption.style.setProperty('--hint-top', `${top}px`);
 }
-addEventListener('resize', liftCaption);
+/** 画面の幅が変わったら、語り・ヒント・お知らせの行の長さをそろえなおす */
+function rebalance() {
+  for (const el of [...caption.children, hint, toast]) balance(el);
+  liftCaption();
+}
+addEventListener('resize', rebalance);
+document.fonts?.ready.then(rebalance);
 
 let toastTimer = 0;
 function showToast(text, ms = 4600) {
   setPhrases(toast, text);
+  balance(toast);
   toast.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('on'), ms);
@@ -92,6 +100,7 @@ async function say(lines, { hold = 1900, onLine } = {}) {
     const p = document.createElement('p');
     setPhrases(p, lines[i]);
     caption.append(p);
+    balance(p);
     requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
     if (onLine) onLine(i);
     await wait(hold, true);
