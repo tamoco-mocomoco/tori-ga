@@ -494,7 +494,10 @@ body.low .ending-card > div { flex: 1 1 0; min-width: 0; }
 @media (max-width: 660px) {
   body.low .ending-card { gap: 24px; --cg: 10px; --cs: min(52px, calc((54vw - 74px) / 5)); }
   body.low .ending-card > .end-a { flex: 0 0 calc(54vw - 34px); }
+  body.low #chain li > span { font-size: 10.5px; letter-spacing: 0; }
 }
+/* 幅のせまい画面: となりの名前とくっつかないように、字を少し小さく */
+@media (max-width: 359px) { body #chain li > span { font-size: 10.5px; letter-spacing: 0; } }
 body.low .ending-card h2 { margin: 2px 0 16px; font-size: 28px; }
 body.low #chain-wrap { margin-bottom: 0; }
 body.low .deed { font-size: 16px; line-height: 2; }
@@ -513,7 +516,8 @@ body.low .ending-card .actions { margin-top: 8px; }
   -webkit-mask: var(--panel-edge) center / 100% 100% no-repeat;
   mask: var(--panel-edge) center / 100% 100% no-repeat;
 }
-#chain li > span { display: block; margin: 8px calc(var(--cg) / -2 + 1px) 0; font-size: 12px; letter-spacing: .02em; line-height: 1.45; color: var(--ink); text-wrap: balance; line-break: strict; }
+/* 名前は、ことばの切れめ（js が入れる）でだけ折る。字のとちゅうでは折らない */
+#chain li > span { word-break: keep-all; overflow-wrap: normal; display: block; margin: 8px calc(var(--cg) / -2 + 1px) 0; font-size: 12px; letter-spacing: .02em; line-height: 1.45; color: var(--ink); text-wrap: balance; line-break: strict; }
 /* 鳥の飛んだ道: コマからコマへ、朱の細い線がつなぐ */
 #chain-path { position: absolute; left: 0; top: 0; width: 100%; height: var(--cs); overflow: visible; pointer-events: none; }
 #chain-path path { fill: none; stroke: var(--bird); stroke-width: 1.5; stroke-linecap: round; opacity: .8; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: path-draw calc(var(--n, 5) * .36s) ease-out .9s forwards; }
