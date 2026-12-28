@@ -7,6 +7,7 @@ export const HOLD_MS = 320;   // ここまで動かさずに押すと、長押�
 export const STAY_MS = 1050;  // ここまで押しつづけると「とどまる」（輪がみちきる）
 const MOVE_TOL = 10;   // これ以上動いたらドラッグ
 const MAX_PULL = 170;  // 鳥が指についてくる距離の上限
+export const FLY_MIN = 20; // ゆっくりでも、これだけ動かせば飛ぶ（見本の手がすべる長さより、短く）
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -53,6 +54,7 @@ export function sigWords(sig) {
  *   onDrag(off)   → 鳥を {x, y} だけずらす
  *   onRelease(r)  → r.kind: 'fly'(sig つき) | 'sing' | 'stay' | 'weak' | 'none'（early: 長押しの途中ではなした）
  *   onStageTap()  → 鳥以外のところをタップした
+ *   onHover(on)   → マウスのカーソルが、鳥の上にある / ない（なくてもよい）
  */
 export function attachFlick(stage, api) {
   let s = null;
@@ -68,8 +70,7 @@ export function attachFlick(stage, api) {
     const mode = api.mode();
     if (mode === 'none') return;
     const p = point(e), now = performance.now();
-    const b = api.birdPos(), size = api.birdSize();
-    const onBird = mode === 'bird' && Math.hypot(p.x - b.x, p.y - (b.y - size * 0.32)) < Math.max(52, size * 0.9);
+    const onBird = mode === 'bird' && near(p);
     s = { id: e.pointerId, onBird, t0: now, start: p, last: p, samples: [{ ...p, t: now }], path: 0, moved: false, holding: false, done: false };
     try { stage.setPointerCapture(e.pointerId); } catch {}
     if (!onBird) return;
@@ -84,7 +85,14 @@ export function attachFlick(stage, api) {
     }, STAY_MS);
   });
 
+  const near = (p) => {
+    const b = api.birdPos(), size = api.birdSize();
+    return Math.hypot(p.x - b.x, p.y - (b.y - size * 0.32)) < Math.max(52, size * 0.9);
+  };
+
   stage.addEventListener('pointermove', (e) => {
+    // マウス: 鳥の上では、つかめることをカーソルで知らせる
+    if (!s && e.pointerType === 'mouse' && api.onHover) api.onHover(api.mode() === 'bird' && near(point(e)));
     if (!s || e.pointerId !== s.id || s.done) return;
     const p = point(e), now = performance.now();
     s.path += Math.hypot(p.x - s.last.x, p.y - s.last.y);
@@ -124,7 +132,7 @@ export function attachFlick(stage, api) {
     const vx = stale ? 0 : (lastS.x - ref.x) / span, vy = stale ? 0 : (lastS.y - ref.y) / span;
     const dx = st.last.x - st.start.x, dy = st.last.y - st.start.y;
     const speed = Math.hypot(vx, vy), dragLen = Math.hypot(dx, dy);
-    if (speed < 0.25 && dragLen < 48) { api.onRelease({ kind: 'weak' }); return; }
+    if (speed < 0.25 && dragLen < FLY_MIN) { api.onRelease({ kind: 'weak' }); return; }
     api.onRelease({ kind: 'fly', sig: makeSig({ vx, vy, dx, dy, path: st.path }) });
   };
   stage.addEventListener('pointerup', end);

@@ -4,7 +4,7 @@
 // 本編    : タイトル → （はじく）→ 紙の上を飛ぶ → 場面1 … 場面5 → 結末 → タイトル
 // 画面    : 紙の上に、正方形の「コマ」がひとつ。下絵はコマにおさめ、語りはコマの外の紙に書く（js/stage.js）
 import { Bird, ease } from './bird.js';
-import { attachFlick, fixedSig, HOLD_MS, STAY_MS } from './flick.js';
+import { attachFlick, fixedSig, HOLD_MS, STAY_MS, FLY_MIN } from './flick.js';
 import { Stage } from './stage.js';
 import { RAILS, PROLOGUE, pickRail, railById } from './rails.js';
 import { platesFor, dawnPlate, preload } from './plates.js';
@@ -40,6 +40,21 @@ const brain = new Brain();
 // thumbs: 通ってきたコマの小さな絵 / retired: 小さな絵にして送りだした場面の番号
 const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false, intro: false, thumbs: [], retired: -1 };
 const firstFlight = () => store.get('toriga.count', 0) === 0; // まだ、ひとつも物語を見おえていない
+
+// マウスで遊んでいるか（指でさわる画面か）。飛ばし方の言い方を変える。使った道具に合わせて、あとからも切りかえる
+// （確かめるとき用: ?debug&touch で、指でさわる画面として始める）
+let mouse = matchMedia('(hover: hover) and (pointer: fine)').matches && !/[?&]debug&touch\b/.test(location.search);
+const TOUCH_HOW = '鳥にふれて、指を上へすべらせる';
+const flyHow = () => (mouse ? '鳥を押したまま、上へ動かして、はなす' : TOUCH_HOW);
+const weakHow = () => (mouse ? 'もう少し。押したまま、もっと長く動かす' : 'もう少し。もっと長く、指をすべらせる');
+const hintOf = (b) => (b.hint === TOUCH_HOW ? flyHow() : b.hint);
+function setPointerKind(m) {
+  mouse = m;
+  document.body.classList.toggle('mouse', m);
+  const how = $('how-fly');
+  if (how) setPhrases(how, `${m ? '鳥を押したまま、飛ばしたいほうへ動かして、はなす。' : '鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。'}鳥は、はばたいて飛ぶ。強さで語りが、向きで場面の空気が変わる。`);
+}
+addEventListener('pointerdown', (e) => { const m = e.pointerType === 'mouse'; if (m !== mouse) setPointerKind(m); }, true);
 
 const birdSize = () => stage.frame.bs;
 const beat = () => (S.rail ? S.rail.beats[S.beatIdx] : null);
@@ -147,7 +162,8 @@ function demo(on) {
     const bs = stage.frame.bs, tip = bird.y - bs * 0.35;
     demoEl.style.left = `${bird.x}px`;
     demoEl.style.top = `${tip}px`;
-    demoEl.style.setProperty('--rise', `${Math.round(clamp(tip - 62, bs * 0.5, bs * 0.95))}px`);
+    // 手がすべる長さ。飛ぶのに要る長さ（FLY_MIN）より、いつも長くする
+    demoEl.style.setProperty('--rise', `${Math.round(clamp(tip - 62, Math.max(FLY_MIN * 1.5, bs * 0.5), bs * 0.95))}px`);
   }
   demoEl.classList.toggle('on', !!on);
 }
@@ -397,7 +413,7 @@ function titleHint() {
   if (S.phase !== 'title') return;
   const st = brain.status;
   // はじめのうちは、飛ばし方をことばと見本（上へすべる手）で伝える
-  const how = firstFlight() ? '\n鳥にふれて、指を上へすべらせる' : '';
+  const how = firstFlight() ? `\n${flyHow()}` : '';
   setHint(st.state === 'loading' ? `AIを準備しています${loadText(st)}\n待たずに、飛ばしても遊べます` : `鳥を、はばたかせてください${how}`, true);
   demo(firstFlight() && !overlayOpen());
 }
@@ -692,7 +708,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
 
   if (S.rail.prologue) {
     S.phase = 'ready';
-    setHint(b.hint, false, true);
+    setHint(hintOf(b), false, true);
     if (idx === S.rail.beats.length - 1) demo(true);
   } else if (b.final) {
     // 終わりの語りは、読む時間をとる（つづけてふれても、すぐには結末へ行かない）
@@ -714,7 +730,12 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   } else {
     S.phase = 'ready';
     // はじめての物語では、場面ごとに。そのあとは、物語のはじめに1回だけ
-    if (!S.hinted || firstFlight()) { setHint('鳥を　すべらせる ・ タップ ・ 長押し'); S.hinted = true; }
+    if (!S.hinted || firstFlight()) {
+      setHint('鳥を　はばたかせる ・ タップ ・ 長押し');
+      // 1行に入らない画面では、あたまの「鳥を」をとる
+      if (new Set([...hint.querySelectorAll('.nb')].map((n) => n.offsetTop)).size > 1) setHint('はばたかせる ・ タップ ・ 長押し');
+      S.hinted = true;
+    }
   }
 }
 
@@ -774,14 +795,19 @@ function showEnding() {
     const li = document.createElement('li'), pic = document.createElement('i'), name = document.createElement('span');
     if (S.thumbs[i]) paintThumb(pic, S.thumbs[i]);
     setPhrases(name, h.title); // 名前は、ことばの切れめで折る
-    for (const nb of name.querySelectorAll('.nb')) nb.textContent = nb.textContent.replace(/の(?!の)(?=.)/g, 'の\u200b'); // 「〜の」のあとでも折れる
+    // 「〜の」のあとと、ひらがなで書く名詞（「落ちていた｜ことば」）の前でも折れる
+    for (const nb of name.querySelectorAll('.nb')) nb.textContent = nb.textContent.replace(/の(?!の)(?=.)/g, 'の\u200b').replace(/(?<=[^\u200b]{3})(?=ことば|子ども|かけら|すずめ)/g, '\u200b');
     li.append(pic, name);
     li.style.setProperty('--i', i);
     chain.append(li);
   });
   $('ending').style.setProperty('--n', S.history.length);
   steps.classList.remove('on');
-  requestAnimationFrame(() => drawChainPath());
+  requestAnimationFrame(() => {
+    // それでもコマの幅を大きくこえる名前は、重ねずに、字のあいだで折る
+    for (const name of chain.querySelectorAll('li > span')) name.classList.toggle('brk', name.scrollWidth > name.clientWidth + 16);
+    drawChainPath();
+  });
   setPhrases($('ending-deed'), S.rail.deed);
   setPhrases($('ending-echo'), S.rail.echo || 'それでも、何かが動いた。');
   clearCaption();
@@ -820,7 +846,8 @@ const api = {
   },
   birdPos: () => ({ x: bird.x, y: bird.y }),
   birdSize,
-  onGrab() { bird.stop(); bird.setPose('held'); setHint(''); demo(false); },
+  onGrab() { bird.stop(); bird.setPose('held'); setHint(''); demo(false); if (mouse) stageEl.style.cursor = 'grabbing'; },
+  onHover(on) { stageEl.style.cursor = on ? 'grab' : ''; },
   // 長押しのあいだ、鳥の足もとから朱のにじみがひろがる。ひろがりきると「とどまる」
   onHold(on) {
     ring.classList.remove('done');
@@ -835,6 +862,7 @@ const api = {
     if (Math.abs(off.x) > 6) bird.face(off.x);
   },
   onRelease(r) {
+    stageEl.style.cursor = '';
     ring.classList.remove('on');
     if (r.kind === 'stay') { ring.classList.add('done'); setTimeout(() => ring.classList.remove('done'), 500); }
     const title = S.phase === 'title';
@@ -846,14 +874,16 @@ const api = {
     if (r.kind === 'sing') {
       const phase = S.phase;
       bird.setPose('sing'); chirp();
-      setTimeout(() => { if (S.phase === phase) { bird.setPose('perch'); if (title) titleHint(); else { setHint(beat().hint, false, true); demo(true); } } }, 900);
+      setTimeout(() => { if (S.phase === phase) { bird.setPose('perch'); if (title) titleHint(); else { setHint(hintOf(beat()), false, true); demo(true); } } }, 900);
       return;
     }
     settle(true);
-    if (title) titleHint();
+    // 動かし方が足りずに飛ばなかったときは、足りなかったことを言う
+    const weak = r.kind === 'weak';
+    if (title) { titleHint(); if (weak && brain.status.state !== 'loading') setHint(`鳥を、はばたかせてください\n${weakHow()}`, true); }
     else if (r.early && !leaving) setHint('もう少し。にじみがひろがりきるまで、押しつづける', false, true);
-    else if (S.rail.prologue) { setHint(beat().hint, false, true); if (leaving) demo(true); }
-    else if (r.early || r.kind === 'weak') setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : '鳥にふれて、指を上へすべらせる');
+    else if (S.rail.prologue) { setHint(weak && leaving ? weakHow() : hintOf(beat()), false, true); if (leaving) demo(true); }
+    else if (r.early || weak) setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : weakHow());
   },
   onStageTap() {
     if (skipWait) { skipWait(); return; }
@@ -1052,6 +1082,7 @@ if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brai
 
 // カードの説明文も、ことばのまとまりで折り返すようにする
 for (const el of document.querySelectorAll('.card .lead, .card .fine, .card .moves span')) phraseify(el);
+setPointerKind(mouse);
 
 async function boot() {
   const saved = store.get('toriga.model', null);

@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body class="boot">
   <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
@@ -59,7 +59,11 @@
     <!-- 飛ばし方の見本: 鳥にふれた手が、上へすべる -->
     <div id="demo" aria-hidden="true">
       <i class="way"></i>
-      <svg class="hand" viewBox="0 0 48 64"><path d="M13 39V9a5 5 0 0 1 10 0V26a4 4 0 0 1 8 0v3a3.5 3.5 0 0 1 7 0v3a3.5 3.5 0 0 1 7 0V44c0 9-6 16-15 16h-5c-5 0-8-3-11-7L5 41c-2.5-3.5 2-7.5 5-4.5z"/></svg>
+      <i class="press"></i>
+      <svg class="hand" viewBox="0 0 48 64">
+        <filter id="pencil-hand" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+        <path filter="url(#pencil-hand)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/>
+      </svg>
     </div>
   </main>
   <!-- 通ってきたコマ（小さな絵）のならび -->
@@ -111,7 +115,7 @@
       <p class="eyebrow">あそびかた</p>
       <h2 id="help-title">鳥を、動かすだけ。</h2>
       <ul class="moves">
-        <li><b>すべらせる</b><span>鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。強さで語りが、向きで場面の空気が変わる。</span></li>
+        <li><b>はばたかせる</b><span id="how-fly">鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。強さで語りが、向きで場面の空気が変わる。</span></li>
         <li><b>タップ</b><span>鳥が鳴く。</span></li>
         <li><b>長押し</b><span>朱のにじみがひろがりきるまで押すと、鳥はそこにとどまる。</span></li>
       </ul>
@@ -178,6 +182,6 @@
     </div>
   </section>
 
-  <script type="module" src="js/main.js?v=25"></script>
+  <script type="module" src="js/main.js?v=26"></script>
 </body>
 </html>

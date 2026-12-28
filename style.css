@@ -243,18 +243,32 @@ body.glide #panel, body.glide #frame-line { transition: left .8s ease, top .8s e
   border-left: 1.6px solid rgba(74, 67, 64, .6); border-top: 1.6px solid rgba(74, 67, 64, .6);
   transform: rotate(45deg);
 }
-/* 人さし指の先（viewBox の 18,4）が、鳥のまんなかに来るように置く */
+/* 人さし指の先（viewBox の 18,5）が、鳥のまんなかに来るように置く。
+   えんぴつで描いた手を、右下から差しだす（指さきを中心に、少しかたむける）。うしろの鳥が、すけて見える */
 #demo .hand {
-  position: absolute; left: calc(var(--bs) * -.24); top: calc(var(--bs) * -.05);
+  position: absolute; left: calc(var(--bs) * -.24); top: calc(var(--bs) * -.065);
   width: calc(var(--bs) * .64); height: auto; overflow: visible;
+  transform-origin: 37.5% 7.8%; transform: rotate(-18deg);
 }
-#demo .hand path { fill: rgba(251, 248, 242, .92); stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+#demo .hand path { fill: rgba(251, 248, 242, .5); stroke: rgba(74, 67, 64, .7); stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 #demo.on .hand { animation: slide-up 2.8s cubic-bezier(.3, .1, .2, 1) infinite; }
 @keyframes slide-up {
-  0% { transform: translateY(8px); opacity: 0; }
-  14%, 26% { transform: translateY(0); opacity: 1; }
-  66% { transform: translateY(calc(var(--rise) * -1)); opacity: 1; }
-  82%, 100% { transform: translateY(calc(var(--rise) * -1)); opacity: 0; }
+  0% { transform: translateY(8px) rotate(-18deg); opacity: 0; }
+  14%, 26% { transform: translateY(0) rotate(-18deg); opacity: 1; }
+  66% { transform: translateY(calc(var(--rise) * -1)) rotate(-18deg); opacity: 1; }
+  82%, 100% { transform: translateY(calc(var(--rise) * -1)) rotate(-18deg); opacity: 0; }
+}
+/* 手が鳥にふれたところで、朱が小さくにじむ（押した、の合図） */
+#demo .press {
+  position: absolute; left: 0; top: 0; width: calc(var(--bs) * .7); aspect-ratio: 1; border-radius: 50%;
+  translate: -50% -50%; scale: .2; opacity: 0;
+  background: radial-gradient(closest-side, rgba(226, 87, 60, .34), rgba(226, 87, 60, .16) 60%, rgba(226, 87, 60, 0));
+}
+#demo.on .press { animation: press-wash 2.8s ease-out infinite; }
+@keyframes press-wash {
+  0%, 12% { scale: .2; opacity: 0; }
+  24% { scale: .8; opacity: 1; }
+  52%, 100% { scale: 1; opacity: 0; }
 }
 
 /* ---------- タイトル ---------- */
@@ -440,8 +454,10 @@ body.low .overlay.first .fine { margin-top: 4px; }
 .nb { display: inline-block; font-style: inherit; }
 .you .nb { font-style: normal; }
 .moves { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
-.moves li { display: grid; grid-template-columns: 6.2em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
+.moves li { display: grid; grid-template-columns: 7.3em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
 .moves b { font-weight: 600; letter-spacing: .15em; color: var(--ink); }
+/* 幅のせまい画面: 見出しを上に、説明を下に（説明の行が短くなりすぎないように） */
+@media (max-width: 380px) { .moves li { grid-template-columns: 1fr; gap: 0; } }
 .fine { margin: 10px 0 0; font-size: 13px; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
 .fine a { color: inherit; }
 .lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
@@ -518,6 +534,7 @@ body.low .ending-card .actions { margin-top: 8px; }
 }
 /* 名前は、ことばの切れめ（js が入れる）でだけ折る。字のとちゅうでは折らない */
 #chain li > span { word-break: keep-all; overflow-wrap: normal; display: block; margin: 8px calc(var(--cg) / -2 + 1px) 0; font-size: 12px; letter-spacing: .02em; line-height: 1.45; color: var(--ink); text-wrap: balance; line-break: strict; }
+#chain li > span.brk { word-break: normal; overflow-wrap: anywhere; }
 /* 鳥の飛んだ道: コマからコマへ、朱の細い線がつなぐ */
 #chain-path { position: absolute; left: 0; top: 0; width: 100%; height: var(--cs); overflow: visible; pointer-events: none; }
 #chain-path path { fill: none; stroke: var(--bird); stroke-width: 1.5; stroke-linecap: round; opacity: .8; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: path-draw calc(var(--n, 5) * .36s) ease-out .9s forwards; }
@@ -542,6 +559,7 @@ body.low .ending-card .actions { margin-top: 8px; }
   .bird .bird-body, .bird .head { animation: none !important; }
   #caption .dots { animation: none; }
   #demo.on .hand { animation: none; }
+  #demo.on .press { animation: none; scale: .8; opacity: 1; }
   #title-card.draw:not(.off) .logo .ink > *, #title-card.draw:not(.off) .logo .ink > .dot, #title-card.draw:not(.off) .tag { animation: none; }
   #ring.on .ring-wash { animation-duration: var(--ring-ms, 700ms); }
   #chain-path path { animation: none; stroke-dashoffset: 0; }
