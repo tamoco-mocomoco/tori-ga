@@ -63,6 +63,9 @@ export class Bird {
     this.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
   }
 
+  /** 飛んでいる（moveTo / hover の）さいちゅうか */
+  get moving() { return !!this._done; }
+
   setPose(pose) { this.pose = pose; this.el.dataset.pose = pose; }
   face(dir) { this.el.style.setProperty('--face', dir < 0 ? -1 : 1); }
   tilt(deg) { this.el.style.setProperty('--tilt', `${deg.toFixed(1)}deg`); }

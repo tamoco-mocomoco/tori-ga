@@ -1005,22 +1005,27 @@ export const PROLOGUE = {
 
 export const railById = (id) => RAILS.find((r) => r.id === id);
 
-/** はじき方（sig）との相性と、最近遊んだレールから、今回のレールを選ぶ */
+/**
+ * はじき方（sig）との相性と、これまでに遊んだレール（recent: 新しい順）から、今回のレールを選ぶ。
+ * まだ見ていないレールがあるうちは、そのなかから選ぶ（相性は、そのなかで効かせる）。
+ * ひととおり見たあとは、しばらく見ていないレールほど出やすい。前回と同じレールは引かない。
+ */
 export function pickRail(sig, recent = []) {
   const traits = {
     gentle: sig.power < 0.4, strong: sig.power > 0.7,
     up: sig.dir === 'up', down: sig.dir === 'down', side: sig.dir === 'side',
     wobble: sig.wobble > 0.45,
   };
-  const last = recent[0];
-  const weights = RAILS.map((r) => {
-    if (r.id === last && RAILS.length > 1) return 0; // 前回と同じレールは引かない
+  const unseen = RAILS.filter((r) => !recent.includes(r.id));
+  const pool = unseen.length ? unseen : RAILS.filter((r) => r.id !== recent[0] || RAILS.length === 1);
+  const weights = pool.map((r) => {
     let w = 1;
     for (const [k, v] of Object.entries(r.affinity)) if (traits[k]) w += v;
-    if (!recent.includes(r.id)) w *= 2.5; // まだ見ていないレールを優先
+    // 見たのが古いほど、最大で2倍まで出やすくする
+    if (!unseen.length) w *= 1 + Math.max(0, recent.indexOf(r.id)) / Math.max(1, recent.length - 1);
     return w;
   });
   let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < RAILS.length; i++) { roll -= weights[i]; if (roll <= 0) return RAILS[i]; }
-  return RAILS[RAILS.length - 1];
+  for (let i = 0; i < pool.length; i++) { roll -= weights[i]; if (roll <= 0) return pool[i]; }
+  return pool[pool.length - 1];
 }

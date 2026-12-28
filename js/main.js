@@ -34,6 +34,7 @@ const brain = new Brain();
 // 'narrating' と 'await-tap' のあいだは、画面にふれると先へ進む
 // epoch: タイトルへもどるたびに1つ進む（途中でやめた語りが、あとから続きを出さないように）
 // birdHere: いまの場面で、鳥がとまっているか
+// guest: もう一羽（若い鳥・すずめ）がとまっているとき、枝からのずれ { dx（鳥の大きさ何個ぶん）, dy }
 const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false };
 const firstFlight = () => store.get('toriga.count', 0) === 0; // まだ、ひとつも物語を見おえていない
 
@@ -182,7 +183,7 @@ async function showTitle({ arrive = false } = {}) {
   clearCaption();
   caption.classList.remove('page');
   $('skip-btn').hidden = true;
-  fledgling.show(false);
+  fledgling.show(false); S.guest = null;
   await stage.show({ plate: skyPlate(), tint: 'none', html: titleFx() });
   veil.classList.remove('on', 'slow');
   titleCard.classList.remove('off');
@@ -369,7 +370,7 @@ async function flight(sig, first, scenePromise) {
   twig.classList.add('off');
   demo(false);
   clearCaption();
-  fledgling.show(false);
+  fledgling.show(false); S.guest = null;
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
   const far = Math.max(W, H) * 0.8;
   drawTrail(bird.x, bird.y - bs * 0.3, bird.x + sig.ux * far * 0.5, bird.y - bs * 0.3 + sig.uy * far * 0.5);
@@ -507,6 +508,7 @@ async function landFledgling() {
   await wait(900);
   await fledgling.moveTo(S.perch.x - bs * 0.72, S.perch.y + 3, { dur: 1500, arc: 26, easing: ease.out });
   fledgling.setPose('perch');
+  S.guest = { dx: -0.72, dy: 3 };
 }
 
 /** 茶色い、ふつうの鳥が、空いた枝（線）にくる。結末まで、そこにいる */
@@ -519,6 +521,7 @@ async function landSparrow(sings) {
   await fledgling.moveTo(S.perch.x, S.perch.y + 2, { dur: 1500, arc: 22, easing: ease.out });
   if (ep !== S.epoch) return;
   fledgling.setPose('perch');
+  S.guest = { dx: 0, dy: 2 };
   if (!sings) return;
   await wait(500);
   if (ep !== S.epoch) return;
@@ -531,9 +534,10 @@ async function landSparrow(sings) {
 async function flyOffFledgling() {
   const bs = birdSize();
   await wait(700);
+  S.guest = null;
   fledgling.face(-1); fledgling.setPose('fly');
   await fledgling.moveTo(-bs, fledgling.y - stage.size.H * 0.3, { dur: 1700, easing: ease.in });
-  fledgling.show(false);
+  fledgling.show(false); S.guest = null;
 }
 
 // ---------- 結末 ----------
@@ -644,20 +648,23 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 's' || e.key === 'S') api.onRelease({ kind: 'stay' });
 });
 
+/**
+ * 画面の向き・大きさが変わったら、鳥・枝（空いた枝も）・もう一羽を、新しい画面でのとまる場所へ置きなおす。
+ * 鳥が飛んでいるさいちゅうは、行き先が古い画面のものなので、飛びおわるのを待ってから置く。
+ */
 let resizeTimer = 0;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    const view = stage.relayout();
-    if (S.phase === 'title') { placeTitleBird(); return; }
-    if (!view || !beat() || S.phase === 'busy') return;
-    S.perch = stage.perchPoint(view, birdSize());
-    S.subject = view.toScreen(view.plate.subject);
-    if (!S.birdHere) return;
-    bird.set(S.perch.x, S.perch.y);
-    drawPerch(S.perch, S.perchKind);
-  }, 150);
-});
+function refit() {
+  const view = stage.relayout();
+  if (S.phase === 'title') { placeTitleBird(); return; }
+  if (!view || !beat()) return;
+  if (bird.moving || fledgling.moving) { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 200); return; }
+  S.perch = stage.perchPoint(view, birdSize());
+  S.subject = view.toScreen(view.plate.subject);
+  if (twig.innerHTML && !twig.classList.contains('off')) drawPerch(S.perch, S.perchKind);
+  if (S.birdHere && bird.visible) bird.set(S.perch.x, S.perch.y);
+  if (S.guest && fledgling.visible) fledgling.set(S.perch.x + S.guest.dx * birdSize(), S.perch.y + S.guest.dy);
+}
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refit, 150); });
 
 // ---------- カードが開いているあいだは、キーボードの行き先をカードの中だけにする ----------
 let byKeyboard = false; // さいごの操作がキーボードだったか
@@ -672,6 +679,7 @@ function syncOverlays() {
   for (const el of document.body.children) if (el.tagName !== 'SCRIPT') el.inert = !!top && el !== top;
   shownOverlay = top;
   if (top) {
+    top.scrollTop = 0; // 前に下まで読んで閉じていても、開くたびに見出しから見せる
     // カードそのものを選ぶ（次の Tab がカードの中へ行く）。語りの設定をキーボードで開いたときだけ、いま選ばれている項目へ。
     // ボタンは選ばない: 開いた Enter がつづけて押されたり、読みおわって Enter を押したりしたときに、何かがはじまってしまうので
     const want = byKeyboard ? top.querySelector('input:checked') : null;
