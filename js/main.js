@@ -397,7 +397,9 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
 
   // この場面で鳥がいなくなるなら、いつ・どこへ（at = -1 は、はじめからいない）
   const exit = b.exit ? (b.exit[action.kind] || b.exit.any || null) : b.bird === 'gone' ? { at: -1, to: 'subject' } : null;
-  const lands = !exit || exit.at >= 0;
+  // 前の場面で鳥がもう飛びさっていて、この場面でもいなくなるなら、もどってこない
+  const absent = action.kind === 'any' && !wasGone && !S.birdHere && !!exit;
+  const lands = (!exit || exit.at >= 0) && !absent;
   const perchKind = b.perch || S.rail.perch;
   let fledged = null;
   if (lands) {
@@ -411,7 +413,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   } else if (!wasGone) {
     // 飛びさるときは、だれもいない枝が残る。絵の奥へ消えるときは、枝も出さない
     if (exit.to === 'sky') drawPerch(S.perch, perchKind);
-    await leave(exit.to);
+    if (!absent) await leave(exit.to);
   }
 
   if (scene.note) showToast(scene.note);
