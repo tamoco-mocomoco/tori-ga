@@ -145,14 +145,18 @@ document.fonts?.ready.then(rebalance);
 // 字（ウェブフォント）は、描きはじめたあとから届く。届いたら、行の長さをそろえなおす
 document.fonts?.addEventListener?.('loadingdone', () => { rebalance(); if (S.phase === 'title') titleHint(); });
 
-let toastTimer = 0;
+let toastTimer = 0, toastText = '';
 function showToast(text, ms = 4600) {
+  toastText = text;
   setPhrases(toast, text);
   balance(toast);
   toast.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('on'), ms);
 }
+
+/** そのお知らせがまだ出ていたら、消す */
+function dropToast(text) { if (toastText === text) toast.classList.remove('on'); }
 
 function clearCaption() { caption.classList.remove('on'); }
 
@@ -652,6 +656,7 @@ function makeCtx(idx, action) {
 // 開きなおしたら、タイトルの「つづきから」で、同じ場面を、同じ絵・同じ語りで、はじめから見せる。
 // 練習のお話は書かない。結末まで行ったら消す。
 const GOING = 'toriga.going', GOING_V = 1;
+const KEEP_NOTE = 'いまなら、開きなおすと、前の物語のつづきにもどれます。';
 const TITLE_ROOM = 28; // 「つづきから」のあるタイトルで、コマを下げる幅
 
 /** 場面に入ったところで書く。before: 場面に入る前の、鳥のようす */
@@ -717,6 +722,7 @@ async function startRail(sig) {
 
 async function advance(action, first = false) {
   S.phase = 'busy';
+  dropToast(KEEP_NOTE); // つぎの場面に入ると、前の物語にはもうもどれない
   setHint('');
   const idx = S.beatIdx + 1;
   // タイトルから飛びたつときは、鳥が題字を出るまで、コマをタイトルの場所に置いたままにする
@@ -853,7 +859,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   }
 
   if (scene.note) showToast(scene.note);
-  else if (idx === 0 && S.keepOld && !S.rail.prologue) showToast('いまなら、開きなおすと、前の物語の続きにもどれます。', 7000);
+  else if (idx === 0 && S.keepOld && !S.rail.prologue) showToast(KEEP_NOTE, 7000);
   veil.classList.remove('slow');
 
   // つぎの場面の下絵を、先に読みこんでおく

@@ -445,12 +445,12 @@ body:not(.spread)[data-mode="title"] #toast { bottom: max(12px, calc((100dvh - v
   body:not(.spread)[data-mode="title"]:has(#toast.on) #hint { opacity: 0; }
   body:not(.spread)[data-mode="title"]:has(#toast.on) #resume-btn { visibility: hidden; } /* 見えないあいだは、押せない */
 }
-/* 物語のあいだ（高さの小さい縦長の画面）: 語りにかからないよう、いちばん下に出し、そのあいだヒントは消す */
+/* 物語のあいだ（高さの小さい縦長の画面）: 語りにかからないよう、いちばん下に出し、そのあいだヒントは消す。低い横の画面では、場面のならびも */
 body.tight[data-mode="game"] #toast { bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)); }
 body.tight[data-mode="game"]:has(#toast.on) #hint { opacity: 0; }
 @media (max-height: 340px) {
   body.low[data-mode="game"] #toast { bottom: 8px; }
-  body.low[data-mode="game"]:has(#toast.on) #hint { opacity: 0; }
+  body.low[data-mode="game"]:has(#toast.on) #hint, body.low[data-mode="game"]:has(#toast.on) #steps { opacity: 0; }
 }
 /* タイトル（横向きのスマホ）: ヒントの下に */
 body.low[data-mode="title"] #toast { bottom: 14px; }
