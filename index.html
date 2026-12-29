@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>tori-ga — 鳥は、何も知らない。</title>
-  <meta name="description" content="鳥を、そっとはばたかせる。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。">
+  <meta name="description" content="鳥を、そっとはばたかせる。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。ブラウザで、すぐ遊べます。">
   <meta name="theme-color" content="#F4F0E8">
   <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://tamoco-mocomoco.github.io/tori-ga/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tamoco-mocomoco.github.io/tori-ga/">
   <meta property="og:site_name" content="tori-ga">
@@ -20,187 +21,224 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6.25 -18 81 81'%3E%3Cstyle%3E.s{display:none}@media (max-width:20px){.e,.b{display:none}.s{display:inline}}%3C/style%3E%3Cpath d='M22 39L3 47L7.5 41L2 37.5L20 32Z' fill='%23C9432F'/%3E%3Cpath d='M30 30Q14 12 0 14Q14 24 26 36Z' fill='%23C9432F'/%3E%3Cellipse cx='34' cy='34' rx='17.5' ry='11.5' transform='rotate(-12 34 34)' fill='%23E2573C'/%3E%3Cpath d='M38 30Q32 6 16 -2Q22 16 28 36Z' fill='%23D94E36'/%3E%3Ccircle cx='50' cy='22' r='9.2' fill='%23E2573C'/%3E%3Cpath class='b' d='M58 19.5L68.5 23L58 26Z' fill='%23C98F3E'/%3E%3Cpath class='s' d='M57 17L73 23L57 28Z' fill='%23C98F3E'/%3E%3Ccircle class='e' cx='52.8' cy='20.4' r='1.7' fill='%232E2622'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <!-- 前からある、物語を指すアドレス（?rail=… など）は、ゲームのページへ送る -->
+  <script>
+    (function () {
+      if (/[?&](rail|debug|touch)\b/.test(location.search)) { location.replace('play.html' + location.search + location.hash); return; }
+      // 見えてきたところから現す（動きをへらす設定のとき・古いブラウザでは、はじめから出しておく）
+      if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js');
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="teaser.css?v=1">
 </head>
-<body class="boot">
-  <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
-    <!-- コマ: 紙の上の正方形。下絵は、ここにおさめる。場面は2枚を交互に使う。1枚 = 下絵 + 色味 + 重ね層 -->
-    <div id="panel">
-      <div class="layer" id="layer-a">
-        <img class="plate" alt="" draggable="false">
-        <iframe class="fx" sandbox="" tabindex="-1" aria-hidden="true" title="場面の重ね層"></iframe>
-      </div>
-      <div class="layer" id="layer-b">
-        <img class="plate" alt="" draggable="false">
-        <iframe class="fx" sandbox="" tabindex="-1" aria-hidden="true" title="場面の重ね層"></iframe>
-      </div>
-      <div id="veil" aria-hidden="true"></div>
-    </div>
-    <!-- コマの外がわの、えんぴつの線 -->
-    <svg id="frame-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale=".7" xChannelSelector="R" yChannelSelector="G"/></filter>
-      <rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/>
-    </svg>
-    <div id="paper" aria-hidden="true"></div>
-    <svg id="twig" aria-hidden="true"></svg>
-    <svg id="trail" aria-hidden="true"><path/></svg>
-    <!-- 長押しのあいだ、鳥の足もとから朱のにじみがひろがる -->
-    <svg id="ring" viewBox="0 0 100 100" aria-hidden="true">
-      <filter id="ring-wet" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.2"/></filter>
-      <circle class="ring-edge" cx="50" cy="50" r="46"/>
-      <g filter="url(#ring-wet)"><circle class="ring-wash" cx="50" cy="50" r="45"/></g>
-    </svg>
-    <div id="notes" aria-hidden="true"></div>
-    <div id="bird2" class="bird small gone" aria-hidden="true"></div>
-    <div id="bird" class="bird" aria-hidden="true"></div>
-    <!-- 飛ばし方の見本: 鳥にふれた手が、上へすべる -->
-    <div id="demo" aria-hidden="true">
-      <i class="way"></i>
-      <i class="press"></i>
-      <svg class="hand" viewBox="0 0 48 64">
-        <filter id="pencil-hand" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
-        <path filter="url(#pencil-hand)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/>
-      </svg>
-    </div>
-  </main>
-  <!-- 通ってきたコマ（小さな絵）のならび -->
-  <ol id="steps" aria-hidden="true"></ol>
-
-  <div id="title-card">
-    <!-- 題字: 手で引いた線の文字。「tori」と「ga」のあいだ（ハイフンのところ）の短い枝に、遊ぶ鳥がとまる。
-         飛んでいる鳥のマークつきの絵は img/logo.svg にある -->
-    <h1><svg class="logo" viewBox="-2 2 340 108" role="img" aria-label="tori-ga">
-      <filter id="ink-hand" filterUnits="userSpaceOnUse" x="-12" y="-8" width="364" height="128" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" result="n"/>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
-        <feGaussianBlur in="shape" stdDeviation=".3" result="soft"/>
-        <feGaussianBlur in="shape" stdDeviation="1.6" result="b"/>
-        <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".3"/></feComponentTransfer>
+<body>
+  <!-- 鳥・枝・えんぴつの線に使う、にじみ（ゲームと同じ） -->
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="bird-wet" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="2" seed="7" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale="3" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+        <feGaussianBlur in="shape" stdDeviation=".35" result="soft"/>
+        <feColorMatrix in="wob" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 .75 0 .52" result="mask"/>
+        <feComposite in="soft" in2="mask" operator="in" result="paint"/>
+        <feMorphology in="shape" operator="erode" radius="1" result="inner"/>
+        <feComposite in="shape" in2="inner" operator="out" result="rim"/>
+        <feFlood flood-color="#B93A29" flood-opacity=".35" result="dark"/>
+        <feComposite in="dark" in2="rim" operator="in" result="edge0"/>
+        <feGaussianBlur in="edge0" stdDeviation=".3" result="edge"/>
+        <feOffset in="shape" dy="2.5" result="low"/>
+        <feGaussianBlur in="low" stdDeviation="3" result="lowb"/>
+        <feComponentTransfer in="lowb" result="bleed"><feFuncA type="linear" slope=".25"/></feComponentTransfer>
+        <feMerge><feMergeNode in="bleed"/><feMergeNode in="paint"/><feMergeNode in="edge"/></feMerge>
+      </filter>
+      <filter id="perch-wet" filterUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".24" numOctaves="2" seed="11" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale=".7" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+        <feGaussianBlur in="shape" stdDeviation=".1" result="soft"/>
+        <feGaussianBlur in="shape" stdDeviation=".5" result="b"/>
+        <feComponentTransfer in="b" result="bleed"><feFuncA type="linear" slope=".4"/></feComponentTransfer>
         <feMerge><feMergeNode in="bleed"/><feMergeNode in="soft"/></feMerge>
       </filter>
-      <g class="ink" filter="url(#ink-hand)">
-        <path style="--i:0;--w:4.6;--o:0.9" pathLength="1" d="M14 10V60Q14 76 30 76"/>
-        <path style="--i:1;--w:3.4;--o:0.78" pathLength="1" d="M3 28H27"/>
-        <circle style="--i:2;--w:4.2;--o:0.9" pathLength="1" cx="66" cy="52" r="24" transform="rotate(-90 66 52)"/>
-        <path style="--i:3;--w:4.4;--o:0.9" pathLength="1" d="M106 28V76"/>
-        <path style="--i:4;--w:3.4;--o:0.8" pathLength="1" d="M106 50A22 22 0 0 1 120.5 29.3"/>
-        <path style="--i:5;--w:4.6;--o:0.88" pathLength="1" d="M134 28V76"/>
-        <circle style="--i:7;--w:4.0;--o:0.9" pathLength="1" cx="246" cy="52" r="24" transform="rotate(-90 246 52)"/>
-        <path style="--i:8;--w:4.4;--o:0.82" pathLength="1" d="M270 28V82C270 96 260 103 246 103C237 103 230 100 225 95"/>
-        <circle style="--i:9;--w:4.2;--o:0.9" pathLength="1" cx="308" cy="52" r="24" transform="rotate(-90 308 52)"/>
-        <path style="--i:10;--w:4.6;--o:0.78" pathLength="1" d="M332 28V76"/>
-        <circle class="dot" cx="134" cy="13" r="3.2"/>
+      <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale=".7" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <filter id="pencil-hand" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <clipPath id="panel-clip"><rect x="2.2" y="2.2" width="95.6" height="95.6"/></clipPath>
+      <g id="bird-sit" filter="url(#bird-wet)">
+        <g class="legs" stroke="#6B5A52" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M33 43v9M39.5 43v9"/></g>
+        <path d="M24 33 Q12 37 2 47 Q14 45.5 25 40 Z" fill="#C9432F"/>
+        <path d="M19.5 37.5 C22 25.5 38 20 49 26 C57.5 31 55.5 43.5 43 46.5 C33 49 22 46 19.5 37.5 Z" fill="#E2573C"/>
+        <path class="wing-rest" d="M24 32 Q35 24.5 47 32.5 Q37 44 23.5 38 Z" fill="#C9432F" opacity=".8"/>
+        <g class="head">
+          <path d="M41.5 25 C41 16.5 46.5 12.6 51.5 13 C57 13.4 60.2 18 59.6 22.8 C59 28 54.5 31.5 49.5 31 C45.5 30.6 42 28.5 41.5 25 Z" fill="#E2573C"/>
+          <path d="M58.6 20.2 L65.6 23 L58.6 23.4 Z" fill="#C98F3E"/>
+          <path d="M58.6 23 L64.8 23.5 L58.6 25.6 Z" fill="#B57F35"/>
+          <circle cx="53" cy="20.6" r="1.4" fill="#2E2622"/>
+        </g>
       </g>
-    </svg></h1>
-    <p class="tag">鳥は、何も知らない。</p>
+    </defs>
+  </svg>
+
+  <header class="top"><a class="chip play" href="play.html">あそぶ</a></header>
+
+  <main>
+  <div class="hero-box">
+  <section class="hero" aria-label="tori-ga">
+    <figure class="panel" style="--rx:30%;--ry:25%">
+      <div class="pic"><img src="img/plates/sudachi-2a.jpg" width="1024" height="1024" alt="水彩の絵。霧のかかった緑の谷を見おろす枝に、朱色の鳥が一羽とまっている" fetchpriority="high"></div>
+      <svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg>
+      <svg class="twig" viewBox="0 0 100 100" aria-hidden="true"><g clip-path="url(#panel-clip)"><g filter="url(#perch-wet)" opacity=".85"><path d="M-1.36 29.24L0.64 28.82L2.71 28.42L4.86 28.05L7.09 27.70L9.41 27.38L11.80 27.08L14.28 26.81L16.84 26.56L19.48 26.33L22.20 26.13L25.00 25.95L27.88 25.79L30.84 25.66L33.88 25.56L37.00 25.47L40.20 25.41L40.20 24.99L36.99 24.98L33.87 24.99L30.82 25.03L27.85 25.10L24.96 25.18L22.15 25.30L19.42 25.43L16.76 25.59L14.19 25.78L11.69 25.99L9.27 26.22L6.93 26.48L4.67 26.77L2.49 27.07L0.38 27.41L-1.64 27.76Z"/><path d="M28.01 25.68L28.92 25.07L29.88 24.42L30.86 23.74L31.89 23.02L32.96 22.27L34.06 21.47L33.91 21.26L32.78 22.01L31.69 22.73L30.64 23.41L29.63 24.05L28.65 24.65L27.72 25.21Z"/><path d="M14.09 26.50L14.82 26.95L15.60 27.44L16.43 27.97L17.32 28.54L18.27 29.14L19.28 29.78L19.39 29.61L18.41 28.92L17.49 28.28L16.63 27.68L15.82 27.11L15.07 26.58L14.37 26.09Z"/></g></g></svg>
+      <span class="bird" style="--px:30;--py:25"><svg viewBox="0 0 80 64" aria-hidden="true"><g class="bird-body" filter="url(#bird-wet)">
+        <g class="legs" stroke="#6B5A52" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M33 43v9M39.5 43v9"/></g>
+        <path d="M24 33 Q12 37 2 47 Q14 45.5 25 40 Z" fill="#C9432F"/>
+        <path d="M19.5 37.5 C22 25.5 38 20 49 26 C57.5 31 55.5 43.5 43 46.5 C33 49 22 46 19.5 37.5 Z" fill="#E2573C"/>
+        <path class="wing-rest" d="M24 32 Q35 24.5 47 32.5 Q37 44 23.5 38 Z" fill="#C9432F" opacity=".8"/>
+        <g class="wings"><path d="M33 31 Q20 4 5 9 Q19 21 29 35 Z" fill="#C9432F"/><path d="M39 30 Q45 5 61 5 Q52 21 43 35 Z" fill="#D94E36" opacity=".92"/></g>
+        <g class="head">
+          <path d="M41.5 25 C41 16.5 46.5 12.6 51.5 13 C57 13.4 60.2 18 59.6 22.8 C59 28 54.5 31.5 49.5 31 C45.5 30.6 42 28.5 41.5 25 Z" fill="#E2573C"/>
+          <path d="M58.6 20.2 L65.6 23 L58.6 23.4 Z" fill="#C98F3E"/>
+          <path d="M58.6 23 L64.8 23.5 L58.6 25.6 Z" fill="#B57F35"/>
+          <circle cx="53" cy="20.6" r="1.4" fill="#2E2622"/>
+        </g>
+      </g></svg></span>
+    </figure>
+    <div class="hero-text">
+      <h1><img src="img/logo-mark.svg" width="352" height="130" alt="tori-ga"></h1>
+      <p class="tag">鳥は、何も知らない。</p>
+      <p class="lead"><span class="nb">鳥を、そっとはばたかせる。</span><br><span class="nb">その先の物語は、</span><span class="nb">飛ばすたびにちがう。</span></p>
+      <p class="go"><a class="primary big play" href="play.html">あそぶ</a></p>
+      <p class="fine"><span class="nb">ブラウザで開くだけ。</span><span class="nb">インストールも、登録もいりません。</span></p>
+    </div>
+  </section>
+  <a class="more" href="#about" aria-label="つづきを読む"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5"/></svg></a>
   </div>
 
-  <button id="skip-btn" class="chip" type="button" hidden>説明をとばす</button>
-  <header id="top">
-    <button id="ai-chip" class="chip" type="button" aria-label="語りの設定（AIを使うか）"><span class="chip-dot"></span><span id="ai-chip-text">語り</span><i id="load-bar" aria-hidden="true"><i></i></i></button>
-    <button id="help-btn" class="chip" type="button" aria-label="あそびかた"><span class="wide">あそびかた</span><span class="narrow">？</span></button>
-  </header>
+  <section class="part" id="about">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">たとえば、「窓」という物語</p>
+        <h2><span class="nb">鳥は、</span><span class="nb">ただそこにいる。</span></h2>
+        <div class="body">
+          <p>鳥は、飛んで、鳴いて、とどまるだけ。<br>けれど、鳥がそこにいたことが、だれかの何かを、少しずつ動かしていく。</p>
+        </div>
+      </div>
+      <ol class="strip">
+        <li class="reveal" style="--d:0s">
+          <figure class="panel" style="--rx:35%;--ry:36%">
+            <div class="pic"><img src="img/teaser/s-mado-1a.jpg" width="720" height="720" alt="水彩の絵。中庭の一本の裸木と、奥の壁の淡く光る窓。枝に、朱色の鳥がとまっている" loading="lazy" decoding="async"></div>
+            <svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg>
+            <svg class="twig" viewBox="0 0 100 100" aria-hidden="true"><g clip-path="url(#panel-clip)"><g filter="url(#perch-wet)" opacity=".85"><path d="M-1.38 40.24L0.93 39.82L3.32 39.42L5.79 39.05L8.33 38.71L10.96 38.38L13.67 38.08L16.46 37.81L19.33 37.56L22.29 37.33L25.32 37.13L28.43 36.95L31.62 36.79L34.90 36.66L38.25 36.56L41.69 36.47L45.20 36.41L45.20 35.99L41.68 35.98L38.24 35.99L34.88 36.03L31.60 36.10L28.40 36.18L25.28 36.30L22.23 36.43L19.27 36.59L16.38 36.78L13.57 36.99L10.84 37.22L8.19 37.48L5.62 37.76L3.12 38.07L0.71 38.40L-1.62 38.76Z"/><path d="M31.76 36.68L32.67 36.07L33.63 35.42L34.61 34.74L35.64 34.02L36.71 33.27L37.81 32.47L37.66 32.26L36.53 33.01L35.44 33.73L34.39 34.41L33.38 35.05L32.40 35.65L31.47 36.21Z"/><path d="M16.28 37.50L17.00 37.95L17.78 38.44L18.62 38.97L19.51 39.54L20.46 40.14L21.46 40.78L21.58 40.61L20.60 39.92L19.68 39.28L18.81 38.68L18.01 38.11L17.25 37.58L16.56 37.09Z"/></g></g></svg>
+            <span class="bird" style="--px:35;--py:36"><svg viewBox="0 0 80 64" aria-hidden="true"><use href="#bird-sit"/></svg></span>
+          </figure>
+          <div><p class="did"><i>1</i>はばたかせる</p>
+          <p>病院の中庭に、一本の木があった。<br>鳥は、その枝で羽を休めた。<br>窓の奥で、子どもがうつむいていた。</p></div>
+        </li>
+        <li class="reveal" style="--d:0.12s">
+          <figure class="panel" style="--rx:30%;--ry:40%">
+            <div class="pic"><img src="img/teaser/s-mado-2a.jpg" width="720" height="720" alt="水彩の絵。青い窓ガラスのむこうで、子どもが外を見ている。窓の外の枝に、朱色の鳥" loading="lazy" decoding="async"></div>
+            <svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg>
+            <svg class="twig" viewBox="0 0 100 100" aria-hidden="true"><g clip-path="url(#panel-clip)"><g filter="url(#perch-wet)" opacity=".85"><path d="M-1.36 44.24L0.64 43.82L2.71 43.42L4.86 43.05L7.09 42.70L9.41 42.38L11.80 42.08L14.28 41.81L16.84 41.56L19.48 41.33L22.20 41.13L25.00 40.95L27.88 40.79L30.84 40.66L33.88 40.56L37.00 40.47L40.20 40.41L40.20 39.99L36.99 39.98L33.87 39.99L30.82 40.03L27.85 40.10L24.96 40.18L22.15 40.30L19.42 40.43L16.76 40.59L14.19 40.78L11.69 40.99L9.27 41.22L6.93 41.48L4.67 41.77L2.49 42.07L0.38 42.41L-1.64 42.76Z"/><path d="M28.01 40.68L28.92 40.07L29.88 39.42L30.86 38.74L31.89 38.02L32.96 37.27L34.06 36.47L33.91 36.26L32.78 37.01L31.69 37.73L30.64 38.41L29.63 39.05L28.65 39.65L27.72 40.21Z"/><path d="M14.09 41.50L14.82 41.95L15.60 42.44L16.43 42.97L17.32 43.54L18.27 44.14L19.28 44.78L19.39 44.61L18.41 43.92L17.49 43.28L16.63 42.68L15.82 42.11L15.07 41.58L14.37 41.09Z"/></g></g></svg>
+            <span class="bird" style="--px:30;--py:40"><svg viewBox="0 0 80 64" aria-hidden="true"><use href="#bird-sit"/></svg></span>
+          </figure>
+          <div><p class="did"><i>2</i>鳴く</p>
+          <p>鳥が、短く鳴いた。<br>子どもは、音のするほうを探した。<br>ガラスごしに、目が合った気がした。</p></div>
+        </li>
+        <li class="reveal" style="--d:0.24s">
+          <figure class="panel" style="--rx:62%;--ry:40%">
+            <div class="pic"><img src="img/teaser/s-mado-3a.jpg" width="720" height="720" alt="水彩の絵。部屋の中から見た、雨にけむる窓。外の細い枝に、朱色の鳥" loading="lazy" decoding="async"></div>
+            <svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg>
+            <svg class="twig" viewBox="0 0 100 100" aria-hidden="true"><g clip-path="url(#panel-clip)"><g filter="url(#perch-wet)" opacity=".85"><path d="M101.61 42.76L99.10 42.40L96.49 42.07L93.81 41.76L91.05 41.48L88.22 41.22L85.30 40.99L82.31 40.78L79.23 40.59L76.08 40.43L72.85 40.30L69.54 40.18L66.15 40.10L62.68 40.03L59.13 39.99L55.51 39.98L51.80 39.99L51.80 40.41L55.50 40.47L59.12 40.56L62.66 40.66L66.13 40.79L69.51 40.95L72.81 41.13L76.03 41.33L79.17 41.56L82.23 41.81L85.21 42.08L88.10 42.38L90.92 42.71L93.66 43.05L96.31 43.43L98.89 43.82L101.39 44.24Z"/><path d="M66.28 40.21L65.35 39.65L64.37 39.05L63.36 38.41L62.31 37.73L61.22 37.01L60.09 36.26L59.94 36.47L61.04 37.27L62.11 38.02L63.14 38.74L64.12 39.42L65.08 40.07L65.99 40.68Z"/><path d="M82.13 41.09L81.43 41.58L80.68 42.11L79.87 42.68L79.01 43.28L78.09 43.92L77.11 44.61L77.22 44.78L78.23 44.14L79.18 43.54L80.07 42.97L80.90 42.44L81.68 41.95L82.41 41.50Z"/></g></g></svg>
+            <span class="bird" style="--px:62;--py:40"><svg viewBox="0 0 80 64" aria-hidden="true"><use href="#bird-sit"/></svg></span>
+          </figure>
+          <div><p class="did"><i>3</i>とどまる</p>
+          <p>雨の日も、鳥は枝にいた。<br>子どもは、くもったガラスに指で鳥をかいた。<br>検査のあとも、まっすぐ窓ぎわの椅子へ戻ってきた。</p></div>
+        </li>
+      </ol>
+      <p class="after reveal">この先は、あなたの鳥しだい。飛ぶか、鳴くか、とどまるかで、つぎの場面の語りが変わります。</p>
+    </div>
+  </section>
 
-  <div id="caption" aria-live="polite"></div>
-  <p id="hint" aria-live="polite"></p>
-  <div id="toast" role="status" aria-live="polite"></div>
-
-  <!-- あそびかた -->
-  <section id="help" class="overlay" hidden>
-    <div class="card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <button class="close-btn" type="button" data-close>とじる</button>
-      <p class="eyebrow">あそびかた</p>
-      <h2 id="help-title">鳥を、動かすだけ。</h2>
+  <section class="part">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">あそびかた</p>
+        <h2><span class="nb">鳥にできるのは、</span><span class="nb">3つだけ。</span></h2>
+      </div>
       <ul class="moves">
-        <li><b>はばたかせる</b><span id="how-fly">鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。強さで語りが、向きで場面の空気が変わる。</span></li>
-        <li><b>タップ</b><span>鳥が鳴く。</span></li>
-        <li><b>長押し</b><span>朱のにじみがひろがりきるまで押すと、鳥はそこにとどまる。</span></li>
+        <li class="reveal"><svg viewBox="0 0 64 84" aria-hidden="true"><circle class="wash" cx="27.5" cy="34" r="10"/><path class="way dots" d="M27.5 25V9"/><path class="way" d="M22.5 10.5L27.5 5l5 5.5"/><path class="hand" filter="url(#pencil-hand)" transform="translate(12 30) scale(.86)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>はばたかせる</b><span>鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。</span></li>
+        <li class="reveal"><svg viewBox="0 0 64 84" aria-hidden="true"><circle class="wash" cx="27.5" cy="34" r="10"/><path class="way" d="M38.5 24.5l5-5.5M41.5 31.5h7.5M33.5 19.5l2-7"/><path class="hand" filter="url(#pencil-hand)" transform="translate(12 30) scale(.86)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>鳴く</b><span>鳥を、タップする。鳥は、短く鳴く。</span></li>
+        <li class="reveal"><svg viewBox="0 0 64 84" aria-hidden="true"><circle class="wash" cx="27.5" cy="34" r="10"/><circle class="ring" cx="27.5" cy="34" r="17"/><path class="hand" filter="url(#pencil-hand)" transform="translate(12 30) scale(.86)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>とどまる</b><span>鳥を、長く押す。朱のにじみがひろがりきると、鳥はそこにとどまる。</span></li>
       </ul>
-      <p class="fine">キーボードでは、矢印キーで飛ぶ、Enter で鳴く、S でとどまる。</p>
-      <p class="fine">物語には大きな流れ（レール）がいくつかあり、どれに入るかは最初のはばたきで決まります。結末は同じでも、そこへの道は飛ばすたびにちがいます。</p>
-      <p class="fine">語りは、用意した文がもとになっています。右上のボタンでAIを選ぶと、この端末の中で動くAIが、鳥の動きに合わせて場面ごとに語りなおします。AIを使っても使わなくても、物語の内容はどこにも送信しません。</p>
-      <div class="actions">
-        <button id="replay-btn" class="ghost" type="button">練習のお話を、もういちど</button>
+      <p class="fine keys reveal">キーボードでも遊べます。矢印キーで飛ぶ、Enter で鳴く、S でとどまる。</p>
+    </div>
+  </section>
+
+  <section class="part">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">物語</p>
+        <h2><span class="nb">物語は、20。</span><span class="nb">えらべない。</span></h2>
+        <div class="body">
+          <p>どの物語に入るかは、最初のはばたきで決まります。ひとつの物語は、5つの場面。数分で、結末まで行けます。</p>
+        </div>
+      </div>
+      <ul class="rails">
+        <li class="reveal" style="--d:0.00s"><div class="panel"><div class="pic"><img src="img/teaser/mado.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>窓</span></li>
+        <li class="reveal" style="--d:0.07s"><div class="panel"><div class="pic"><img src="img/teaser/haguruma.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>歯車</span></li>
+        <li class="reveal" style="--d:0.14s"><div class="panel"><div class="pic"><img src="img/teaser/eki.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>駅</span></li>
+        <li class="reveal" style="--d:0.21s"><div class="panel"><div class="pic"><img src="img/teaser/tane.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>種</span></li>
+        <li class="reveal" style="--d:0.28s"><div class="panel"><div class="pic"><img src="img/teaser/tsubuyaki.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>つぶやき</span></li>
+        <li class="reveal" style="--d:0.00s"><div class="panel"><div class="pic"><img src="img/teaser/wakuchin.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>ワクチン</span></li>
+        <li class="reveal" style="--d:0.07s"><div class="panel"><div class="pic"><img src="img/teaser/kokkyo.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>国境</span></li>
+        <li class="reveal" style="--d:0.14s"><div class="panel"><div class="pic"><img src="img/teaser/kodama.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>こだま</span></li>
+        <li class="reveal" style="--d:0.21s"><div class="panel"><div class="pic"><img src="img/teaser/todai.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>灯台</span></li>
+        <li class="reveal" style="--d:0.28s"><div class="panel"><div class="pic"><img src="img/teaser/hyo.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>一票</span></li>
+        <li class="reveal" style="--d:0.00s"><div class="panel"><div class="pic"><img src="img/teaser/watari.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>渡り</span></li>
+        <li class="reveal" style="--d:0.07s"><div class="panel"><div class="pic"><img src="img/teaser/su.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>巣</span></li>
+        <li class="reveal" style="--d:0.14s"><div class="panel"><div class="pic"><img src="img/teaser/shirabe.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>しらべ</span></li>
+        <li class="reveal" style="--d:0.21s"><div class="panel"><div class="pic"><img src="img/teaser/hama.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>浜</span></li>
+        <li class="reveal" style="--d:0.28s"><div class="panel"><div class="pic"><img src="img/teaser/kotoba.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>ことば</span></li>
+        <li class="reveal" style="--d:0.00s"><div class="panel"><div class="pic"><img src="img/teaser/maboroshi.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>まぼろし</span></li>
+        <li class="reveal" style="--d:0.07s"><div class="panel"><div class="pic"><img src="img/teaser/orizuru.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>折り鶴</span></li>
+        <li class="reveal" style="--d:0.14s"><div class="panel"><div class="pic"><img src="img/teaser/kago.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>かご</span></li>
+        <li class="reveal" style="--d:0.21s"><div class="panel"><div class="pic"><img src="img/teaser/tonari.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>となり</span></li>
+        <li class="reveal" style="--d:0.28s"><div class="panel"><div class="pic"><img src="img/teaser/kasa.jpg" width="360" height="360" alt="" loading="lazy" decoding="async"></div><svg class="rule" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="99.2" height="99.2" filter="url(#pencil)"/></svg></div><span>傘</span></li>
+      </ul>
+      <p class="after reveal">鳥は、鳥とはかぎりません。あるときは、だれかがSNSに送ったひとこと。あるときは、だれかが投じる一票。あるときは、子どもが折った紙の鶴。</p>
+    </div>
+  </section>
+
+  <section class="part">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">語り</p>
+        <h2><span class="nb">語るのは、</span><span class="nb">あなたの端末の中のAI。</span></h2>
+        <div class="body">
+          <p>AIを選ぶと、あなたの端末の中で動くAIが、鳥の動きに合わせて、その場で語りなおします。物語の内容は、どこにも送信しません。</p>
+          <p>AIを使わなくても、用意された語りで、結末まで遊べます。</p>
+        </div>
+      </div>
+      <div class="note reveal">
+        <p class="fine">AIは、WebGPU の使えるブラウザか、AIを内蔵したブラウザで動きます。WebGPU で動かすときは、はじめの1回だけ、約600MB〜1.5GB のダウンロードがあります。使うかどうかは、遊びはじめるときにえらべて、あとからいつでも変えられます。</p>
       </div>
     </div>
   </section>
 
-  <!-- はじめに（最初の1回だけ） -->
-  <section id="welcome" class="overlay first" hidden>
-    <div class="card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-      <div class="wel-a">
-      <img class="card-logo" src="img/logo-mark.svg" alt="tori-ga" width="170" height="63">
-      <p class="eyebrow">はじめに</p>
-      <h2 id="welcome-title"><span class="nb">物語を、</span><span class="nb">AIに語らせますか。</span></h2>
-      <p class="lead">tori-ga は、鳥をはばたかせると物語がはじまるゲームです。AIを使うと、あなたの端末の中で動くAIが、鳥の動きに合わせて、その場で語りなおします。物語の内容は、どこにも送信しません。</p>
-      </div>
-      <div class="wel-b">
-      <p class="fine" id="welcome-note"></p>
-      <div class="actions">
-        <button id="welcome-ai" class="primary" type="button">AIを読みこんで、はじめる</button>
-        <button id="welcome-seed" class="ghost" type="button">AIなしで、すぐ遊ぶ</button>
-      </div>
-      <p class="fine">あとから、右上のボタンでいつでも変えられます。</p>
-      </div>
+  <section class="last">
+    <div class="wrap reveal">
+      <img src="img/logo-mark.svg" width="352" height="130" alt="tori-ga" loading="lazy">
+      <p class="tag">鳥は、何も知らない。</p>
+      <p class="go"><a class="primary big play" href="play.html">あそぶ</a></p>
     </div>
   </section>
+  </main>
 
-  <!-- AIの設定 -->
-  <section id="ai-sheet" class="overlay" hidden>
-    <div class="card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ai-title">
-      <button class="close-btn" type="button" data-close>とじる</button>
-      <p class="eyebrow">語りの設定</p>
-      <h2 id="ai-title">語りに、AIを使うか</h2>
-      <div class="modes" id="model-list" role="radiogroup" aria-label="語りかた"></div>
-      <p class="fine" id="ai-status" aria-live="polite"></p>
-      <p class="fine">AIは、この端末の中だけで動きます。ダウンロードは最初の1回だけで、そのあとはブラウザに保存されたものを使います。</p>
-      <div class="actions">
-        <button id="ai-save" class="primary" type="button">これで遊ぶ</button>
-      </div>
-    </div>
-  </section>
+  <footer>
+    <p>指の動きを「言葉のきっかけ」に変える <a class="text-link" href="https://github.com/tamoco-mocomoco/kikkake">kikkake</a> の考えを、物語に広げたものです。</p>
+    <p><a class="text-link" href="https://github.com/tamoco-mocomoco/tori-ga">ソースコード（GitHub）</a></p>
+  </footer>
 
-  <!-- 結末 -->
-  <section id="ending" class="overlay ending" hidden>
-    <div class="ending-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ending-title">
-      <div class="end-a">
-      <p class="eyebrow" id="ending-count"></p>
-      <h2 id="ending-title"></h2>
-      <div id="chain-wrap"><ol id="chain"></ol><svg id="chain-path" aria-hidden="true"></svg></div>
-      </div>
-      <div class="end-b">
-      <p class="deed" id="ending-deed"></p>
-      <p class="deed" id="ending-echo"></p>
-      <p class="you"><img src="img/logo-mark.svg" alt="tori-ga" width="120" height="44"><span><i class="nb">鳥は、何も知らない。</i><i class="nb">その鳥は、あなただ。</i></span></p>
-      <div class="actions">
-        <button id="again-btn" class="primary" type="button">もういちど、飛ばす</button>
-      </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- スクリプトが動かない・届かないとき: 紙の色だけの画面にせず、ひとこと知らせる -->
-  <noscript><div class="boot-note"><p class="boot-name">tori-ga</p><p>このゲームは JavaScript を使います。<br>ブラウザの設定で JavaScript を有効にして、もういちど開いてください。</p></div></noscript>
-  <div id="boot-note" class="boot-note" role="status" hidden><p class="boot-name">tori-ga</p><p id="boot-text"></p><p><button type="button" class="primary" onclick="location.reload()">もういちど開く</button></p></div>
-  <script>
-    (function () {
-      var TEXT = {
-        fail: '読みこめませんでした。\n通信のようすを確かめて、\nもういちど開いてみてください。',
-        slow: '読みこみに時間がかかっています。\nしばらく待っても始まらないときは、\nもういちど開いてみてください。',
-        old: 'このブラウザでは動かせません。\n新しいブラウザで開いてください。'
-      };
-      window.__bootNote = function (why) {
-        if (!document.body.classList.contains('boot')) return;
-        document.getElementById('boot-text').textContent = TEXT[why];
-        document.getElementById('boot-note').hidden = false;
-      };
-      setTimeout(function () { if (document.getElementById('boot-note').hidden) window.__bootNote('slow'); }, 8000);
-    })();
-  </script>
-  <script nomodule>window.__bootNote('old');</script>
-  <script type="module" src="js/main.js?v=32" onerror="__bootNote('fail')"></script>
+  <script src="js/teaser.js?v=1" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

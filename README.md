@@ -10,6 +10,8 @@
 
 **あそぶ → https://tamoco-mocomoco.github.io/tori-ga/**（インストール不要。PC でもスマホでも、ブラウザで開くだけ）
 
+入口は紹介のページで、「あそぶ」からゲーム（[play.html](https://tamoco-mocomoco.github.io/tori-ga/play.html)）へ移ります。
+
 指の動きを「言葉のきっかけ」に変える [kikkake](https://github.com/tamoco-mocomoco/kikkake) の考えを、物語に広げたものです。
 
 ## あそびかた
@@ -92,9 +94,9 @@ AI の仕事は「語りなおし」です。場面の空気（はれ・きり�
 python3 -m http.server 8417
 ```
 
-`http://localhost:8417/` を開きます。
+`http://localhost:8417/` を開くと紹介のページ、`http://localhost:8417/play.html` がゲームです。
 
-確認用に、URL に次をつけられます。
+確認用に、ゲームの URL（`play.html`）に次をつけられます（入口の URL につけても、ゲームへ送られます）。
 
 - `?rail=mado` … 入るレールを指定する（`mado` / `haguruma` / `eki` / `tane` / `tsubuyaki` / `wakuchin` / `kokkyo` / `kodama` / `todai` / `hyo` / `watari` / `su` / `shirabe` / `hama` / `kotoba` / `maboroshi` / `orizuru` / `kago` / `tonari` / `kasa`）
 - `?debug` … コンソールから `window.toriga` で中身をのぞける。AI の返事もコンソールに出る
@@ -103,7 +105,8 @@ python3 -m http.server 8417
 
 | ファイル | 役割 |
 |---|---|
-| `index.html` / `style.css` | 画面 |
+| `index.html` / `teaser.css` / `js/teaser.js` | 紹介のページ（入口）。絵は `img/teaser/`（`python3 tools/teaser.py` で作る） |
+| `play.html` / `style.css` | ゲームの画面 |
 | `js/main.js` | 進行（はじめに → 説明 → 巣立ち → タイトル → 場面 → 結末） |
 | `js/flick.js` | 指の動きの読み取りと、「飛び方」の数値化 |
 | `js/bird.js` | 鳥の姿と動き |
