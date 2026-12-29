@@ -119,4 +119,6 @@ python3 -m http.server 8417
 
 | `img/logo.svg` / `img/logo-mark.svg` | 題字（紙の地つき / 地なし）。`img/ogp.jpg` と `img/apple-touch-icon.png` は、共有したときの絵と、ホーム画面のアイコン |
 
+作業を引きつぐときのメモ（変えてはいけない決まり、進めかた、確かめかた、いまの状態）は [CLAUDE.md](CLAUDE.md) にあります。
+
 レールを足すには、`js/rails.js` の `RAILS` に1件足し、`js/plates.js` に場面ごとの下絵を登録します。
