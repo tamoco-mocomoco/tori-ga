@@ -403,6 +403,23 @@ body.spread #hint.guide { background-position: left bottom; }
   text-align: center; font-size: .9375rem; letter-spacing: .2em; line-height: 2; color: rgba(74, 67, 64, .85);
 }
 
+/* つづきから: タイトルのヒントの下（縦の位置は main.js の showResume） */
+#resume-btn {
+  position: fixed; left: var(--lx, 0); width: var(--lw, 100%); z-index: 11;
+  appearance: none; border: 0; background: none; padding: 0; margin: 0;
+  display: grid; place-items: center; min-height: 44px; pointer-events: none;
+}
+#resume-btn[hidden], body:not([data-mode="title"]) #resume-btn { display: none; }
+/* 押せるのは、文字のまわりだけ（よこの空きは、鳥のためにあけておく） */
+#resume-btn span {
+  pointer-events: auto; cursor: pointer; padding: 8px 14px 10px; line-height: 1.6;
+  color: var(--ink); font-size: 1rem; letter-spacing: .24em; text-indent: .24em;
+  background: var(--line-ink) center calc(100% - 4px) / calc(100% - 20px) 6px no-repeat;
+}
+#resume-btn:focus-visible { outline: none; }
+#resume-btn:focus-visible span { box-shadow: 0 0 0 1.5px var(--ink); border-radius: 2px; }
+body.big #resume-btn span { font-size: calc(1rem * var(--k)); }
+
 /* お知らせ: 紙の切れはし */
 #toast {
   /* left: 50% で置くと、箱が画面の半分の幅までしか広がらないので、左右 0 と margin: auto でまんなかへ */
@@ -423,7 +440,7 @@ body.spread #toast { left: var(--tx); right: auto; margin: 0; max-width: var(--t
 body:not(.spread)[data-mode="title"] #toast { bottom: max(12px, calc((100dvh - var(--fy) - var(--fs)) / 2 - 34px)); }
 @media (max-height: 720px) {
   body:not(.spread)[data-mode="title"] #toast { bottom: auto; top: var(--hint-y, 30vh); }
-  body:not(.spread)[data-mode="title"]:has(#toast.on) #hint { opacity: 0; }
+  body:not(.spread)[data-mode="title"]:has(#toast.on) #hint, body:not(.spread)[data-mode="title"]:has(#toast.on) #resume-btn { opacity: 0; }
 }
 /* 物語のあいだ（高さの小さい縦長の画面）: 語りにかからないよう、いちばん下に出し、そのあいだヒントは消す */
 body.tight[data-mode="game"] #toast { bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)); }

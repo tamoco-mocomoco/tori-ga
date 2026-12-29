@@ -19,6 +19,7 @@ const R = (a, b) => a + Math.random() * (b - a);
 const store = {
   get(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+  drop(key) { try { localStorage.removeItem(key); } catch {} },
 };
 
 const stageEl = $('stage');
@@ -469,6 +470,19 @@ function titleHint(nudge) {
   // 読みこみ中は、進みぐあいの行も長い。入らなければ、MB の数字をはぶく
   const progs = loading ? [...new Set([loadText(st), pct(st)])] : [''];
   const tries = [];
+  // 物語のとちゅうなら、ヒントの下に「つづきから」。はばたかせると新しい物語になることも、言っておく
+  const going = readGoing();
+  if (going) {
+    const fresh = 'はばたかせると、あたらしい物語へ';
+    for (const prog of progs) {
+      if (said) tries.push(said);
+      else if (loading) tries.push(`AIを準備しています${prog}\n${fresh}`);
+    }
+    if (!said) tries.push(fresh);
+    showResume(going, tries);
+    return;
+  }
+  resumeBtn.hidden = true;
   for (const prog of progs) {
     for (const how of hows) {
       if (!loading) tries.push(`鳥を、はばたかせてください\n${how}`);
@@ -486,6 +500,25 @@ function titleHint(nudge) {
   const whole = (text) => new Set([...hint.querySelectorAll('.nb')].map((n) => Math.round(n.getBoundingClientRect().top))).size === text.split('\n').length;
   if (!tries.slice(0, taught).some((text) => fits(text) && whole(text))) tries.some(fits);
   demo(firstFlight() && !overlayOpen());
+}
+
+/** タイトルの「つづきから」。ヒントのすぐ下に置く。両方は入らないほど小さい画面では、ヒントのほうをやめる */
+function showResume(going, tries) {
+  resumeBtn.setAttribute('aria-label', `つづきから（${going.rail.beats.length}つの場面の、${going.idx + 1}つめ）`);
+  resumeBtn.hidden = false;
+  demo(false);
+  const f = stage.frame, limit = f.spread ? f.H - 4 : f.top - 2, h = resumeBtn.offsetHeight;
+  const top = parseFloat(document.documentElement.style.getPropertyValue('--hint-y')) || 0;
+  const place = (y) => { resumeBtn.style.top = `${Math.round(y)}px`; };
+  for (const text of tries) {
+    setHint(text, true);
+    const lines = new Set([...hint.querySelectorAll('.nb')].map((n) => Math.round(n.getBoundingClientRect().top))).size;
+    // 縦長の画面では、コマの枠にふれないよう、ヒントの行の下の空きに少し重ねる
+    const y = hint.getBoundingClientRect().bottom - (f.spread ? 0 : 8);
+    if (lines === text.split('\n').length && y + h <= limit) { place(y); return; }
+  }
+  setHint('');
+  place(Math.min(top, limit - h));
 }
 
 // ---------- はじめての人へ: 説明のページ → 短いお話 ----------
@@ -607,8 +640,60 @@ function makeCtx(idx, action) {
   return { rail: S.rail, beatIdx: idx, action, cands, history: S.history, recentPlates: S.recentPlates };
 }
 
+// ---------- つづきから ----------
+// 場面に入るたびに、その場面と、それまでの道のりを、この端末の中に書いておく（toriga.going）。
+// 開きなおしたら、タイトルの「つづきから」で、同じ場面を、同じ絵・同じ語りで、はじめから見せる。
+// 練習のお話は書かない。結末まで行ったら消す。
+const GOING = 'toriga.going', GOING_V = 1;
+
+/** 場面に入ったところで書く。before: 場面に入る前の、鳥のようす */
+function saveGoing(idx, scene, action, before) {
+  if (S.rail.prologue) return;
+  const { note, ...kept } = scene; // お知らせ（AIが止まった、など）は、そのときだけのもの
+  store.set(GOING, {
+    v: GOING_V, rail: S.rail.id, idx, action, scene: kept, heading: S.heading, ...before,
+    history: S.history.slice(0, idx), plates: S.recentPlates.slice(0, idx), thumbs: S.thumbs.slice(0, idx),
+  });
+}
+
+/** 書いてある続き。読めないもの・いまの物語に合わないものは、なかったことにする */
+function readGoing() {
+  const g = store.get(GOING, null);
+  if (!g) return null;
+  const rail = g.v === GOING_V && railById(g.rail);
+  const ok = rail && Number.isInteger(g.idx) && rail.beats[g.idx] && typeof g.action?.kind === 'string'
+    && Array.isArray(g.scene?.lines) && g.scene.lines.length > 0 && Array.isArray(g.scene.fx)
+    && [g.history, g.plates, g.thumbs].every((a) => Array.isArray(a) && a.length === g.idx);
+  if (!ok) { store.drop(GOING); return null; }
+  return { ...g, rail };
+}
+
+const resumeBtn = $('resume-btn');
+resumeBtn.addEventListener('click', resumeStory);
+async function resumeStory() {
+  if (S.phase !== 'title') return;
+  const g = readGoing();
+  resumeBtn.hidden = true;
+  if (!g) { titleHint(); return; }
+  S.phase = 'busy';
+  titleNudge = null;
+  setHint('');
+  demo(false);
+  // ここまでの道のりを、もとにもどす
+  resetSteps(g.rail.beats.length);
+  S.rail = g.rail; S.beatIdx = g.idx - 1; S.retired = g.idx - 1;
+  S.history = [...g.history]; S.recentPlates = [...g.plates]; S.thumbs = [...g.thumbs];
+  S.thumbs.forEach((t, i) => { if (t) { paintThumb(steps.children[i].firstElementChild, t); steps.children[i].classList.add('done'); } });
+  // 題字の枝から飛びたって、もとの場面へ。鳥がもういない場面なら、鳥はそのまま飛びさる
+  const away = !!g.wasGone || (g.action.kind === 'any' && !g.birdHere);
+  await flight(fixedSig(g.heading < 0 ? 'left' : 'right'), true, null, { line: '物語は、つづいている。', away });
+  S.heading = g.heading; S.birdHere = !!g.birdHere;
+  await enterScene(g.idx, g.scene, makeCtx(g.idx, g.action), g.action, !!g.wasGone);
+}
+
 // ---------- 行動 → 次の場面 ----------
 async function startRail(sig) {
+  resumeBtn.hidden = true;
   if (brain.status.state === 'loading') showToast('AIはまだ準備中です。この物語は、用意された語りではじめます。');
   const recent = store.get('toriga.recent', []);
   // ?rail=mado のように URL で指定すると、そのレールに入る（確認用）
@@ -652,7 +737,8 @@ async function advance(action, first = false) {
   await enterScene(idx, scene, ctx || (await ctxP), action, wasGone);
 }
 
-async function flight(sig, first, scenePromise) {
+/** line: 飛んでいるあいだのひとこと（なければ、飛び方から） / away: 鳥は飛びさって、もどってこない */
+async function flight(sig, first, scenePromise, { line = flightLine(sig, first), away = false } = {}) {
   const { W, H } = stage.size, bs = birdSize();
   S.heading = sig.heading;
   titleCard.classList.add('off');
@@ -675,9 +761,8 @@ async function flight(sig, first, scenePromise) {
   stageEl.classList.remove('dark');
   bird.set(sig.heading > 0 ? -bs : W + bs, f.top + f.side * (sig.dir === 'up' ? 0.66 : sig.dir === 'down' ? 0.3 : 0.48));
   bird.tilt(0);
-  bird.hover(f.left + f.side * 0.5, f.top + f.side * 0.46);
-  wind(sig.heading);
-  const line = flightLine(sig, first);
+  if (away) bird.show(false);
+  else { bird.hover(f.left + f.side * 0.5, f.top + f.side * 0.46); wind(sig.heading); }
   if (line) say([line], { hold: 0 });
   await Promise.all([wait(first ? 1900 : 1400), scenePromise]);
 }
@@ -707,6 +792,7 @@ async function leave(to) {
 async function enterScene(idx, scene, ctx, action, wasGone) {
   const ep = S.epoch;
   const b = S.rail.beats[idx], bs = birdSize();
+  const before = { birdHere: S.birdHere, wasGone: !!wasGone };
   const cand = ctx.cands.find((c) => c.plate.id === scene.plateId) || ctx.cands[0];
   const p = { sx: cand.subject.x, sy: cand.subject.y, bx: cand.bird.x, by: cand.bird.y, bs: (bs / stage.frame.side) * 100, heading: S.heading };
   // 部屋の中の絵に、雨や雪は降らせない
@@ -729,6 +815,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   [...steps.children].forEach((li, i) => li.classList.toggle('now', i === idx));
   S.history.push({ title: scene.title, lines: scene.lines, memo: scene.memo, action: action.kind });
   S.recentPlates.push(cand.plate.id);
+  saveGoing(idx, { ...scene, plateId: cand.plate.id }, action, before);
   S.perch = stage.perchPoint(view, bs);
   S.subject = view.toScreen(view.plate.subject);
   shadeBird();
@@ -853,6 +940,7 @@ async function flyOffFledgling() {
 // ---------- 結末 ----------
 function showEnding() {
   S.phase = 'ending';
+  store.drop(GOING);
   setHint('');
   const count = store.get('toriga.count', 0) + 1;
   store.set('toriga.count', count);
