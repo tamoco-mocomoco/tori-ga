@@ -108,7 +108,9 @@ export function attachFlick(stage, api) {
     }
     if (s.onBird && s.moved) {
       const eff = MAX_PULL * (1 - Math.exp(-len / MAX_PULL));
-      api.onDrag({ x: (dx / len) * eff, y: (dy / len) * eff });
+      // 押しはじめた点へもどってきたときは、長さが 0（0 で割ると、鳥の位置が数でなくなる）
+      const k = len > 0 ? eff / len : 0;
+      api.onDrag({ x: dx * k, y: dy * k });
     }
   });
 

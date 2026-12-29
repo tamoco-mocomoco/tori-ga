@@ -60,6 +60,18 @@ export const FX = {
 };
 
 /**
+ * ただよう小さな鳥を置こうとしている場所が、主役にかかるか。
+ * p.bx, p.by は主役のからだのまんなか（足もとから、鳥の大きさの 0.3 だけ上）。
+ * だ円（からだのまわり）と、箱（尾のさきからくちばしのさき、頭のてっぺんから足もとまで）の、どちらかに入ればかかる。
+ * 小さな鳥は左右へ 6 ずつゆれ、つばさの幅は 3 ほどあるので、そのぶん広くとる。
+ */
+function nearBird(x, y, p, bw) {
+  const dx = Math.abs(x - p.bx), dy = y - p.by;
+  if ((dx / (bw * 0.55 + 9.5)) ** 2 + (dy / (bw * 0.36 + 2)) ** 2 < 1) return true;
+  return dx < bw * 0.48 + 10.5 && dy > -(bw * 0.24 + 3.5) && dy < bw * 0.34 + 3;
+}
+
+/**
  * 群れ。鳥が「ひとこと」や「ワクチン」の見立てになるレールで、数がふえていくようすを描く。
  *   gather: 主役のまわりに集まって、ざわざわ動く
  *   stream: 画面を横切って流れていく
@@ -88,7 +100,7 @@ export function flockFx(flock, p) {
     const bw = p.bs || 16;
     let x, y, tries = 0;
     do { x = R(6, 94); y = R(8, 58); }
-    while (((x - p.bx) / (bw * 0.55 + 9.5)) ** 2 + ((y - p.by) / (bw * 0.36 + 2)) ** 2 < 1 && ++tries < 40);
+    while (nearBird(x, y, p, bw) && ++tries < 60);
     return smallBird(x, y, s, color, o, `animation:drift ${f1(R(5, 11))}s ease-in-out ${f1(-R(0, 11))}s infinite alternate`);
   }));
 }

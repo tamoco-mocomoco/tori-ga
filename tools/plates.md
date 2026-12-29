@@ -44,6 +44,7 @@ illustration, close-up, portrait, hair, clothes, glossy, vivid orange, vivid red
 
 `take.py` は、絵の中に紙のふちが描かれてしまった候補の内がわだけを切りとれる（`=<seed>:左,上,右,下`）。
 また、茶色や影が強く出た候補を、ほかの絵の淡さにそろえられる（さいごに `:pale`。彩度とコントラストを下げ、紙の色を少しまぜる）。
+そのうしろに `:横,たて,半径,強さ` をつけると、その丸のなかだけは淡くしない（`kago-4a` の赤い実。青い絵がつづいたあとの、はじめての赤なので）。
 
 2026年12月に足した4本（折り鶴・かご・となり・傘）は、次のように置いた。
 レビュー（Issue #85・#88・#89・#90）を受けて、`kago-1a`（花が青く見える絵に）、`kago-4a`（照りのない、にじんだ実に）、
@@ -54,7 +55,7 @@ illustration, close-up, portrait, hair, clothes, glossy, vivid orange, vivid red
 python3 tools/take.py orizuru-1a=19141 orizuru-1b=19143 orizuru-2a=19243 orizuru-2b=19242 orizuru-3a=19354 orizuru-3b=19351 \
   orizuru-4a=19441 orizuru-4b=19443 orizuru-5a=19553:.06,.06,.94,.94:pale orizuru-5b=19552::pale
 python3 tools/take.py kago-1a=20163:.05,.1,.85,.9 kago-1b=20141:.04,.04,.9,.9 kago-2a=20241 kago-2b=20242 kago-3a=20341 \
-  kago-3b=20343:.04,0,.99,.95 kago-4a=20463:.06,.06,.96,.96:pale kago-4b=20451:.07,.1,.93,.96 kago-5a=20542 kago-5b=20541
+  kago-3b=20343:.04,0,.99,.95 kago-4a=20463:.06,.06,.96,.96:pale:.45,.38,.15,1 kago-4b=20451:.07,.1,.93,.96 kago-5a=20542 kago-5b=20541
 python3 tools/take.py tonari-1a=21143::pale tonari-1b=21142::pale tonari-2a=21242:.04,.07,.97,1 tonari-2b=21243:.03,.03,.97,.97 \
   tonari-3a=21351 tonari-3b=21352 tonari-4a=21461::pale tonari-4b=21443::pale tonari-5a=21562::pale tonari-5b=21564::pale
 python3 tools/take.py kasa-1a=22143::pale kasa-2a=22252:.04,.04,.96,.96:pale kasa-2b=22251:.04,.04,.96,.96:pale \

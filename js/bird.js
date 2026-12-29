@@ -67,6 +67,8 @@ export class Bird {
   }
 
   set(x, y) {
+    // 数でない位置は受けつけない（いちど入ると、鳥にふれられなくなる）
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     this.x = x; this.y = y;
     this.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
   }
