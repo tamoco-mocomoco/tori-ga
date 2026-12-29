@@ -55,27 +55,32 @@ const LOGO_RATIO = 108 / 340; // 題字の縦横の比
  *   left, top, side … コマ / bs … 鳥の大きさ / text … 語りの段 / strip … 通ってきたコマのならび
  *   hint … ヒントの行 / title … 題字（タイトルのときだけ）
  */
-export function frameFor(W, H, mode = 'game') {
+export function frameFor(W, H, mode = 'game', u = 1) {
   const spread = W > H * 1.2;
   const low = H < LOW_H;
-  const step = H < 600 || W < 360 ? 24 : 28; // 通ってきたコマの一辺
+  let step = H < 600 || W < 360 ? 24 : 28; // 通ってきたコマの一辺
   const tight = !spread && H < 760; // 高さの小さい縦長の画面（ブラウザのバーが出ているスマホ）
-  const f = { W, H, spread, low, tight, mode, step };
+  const f = { W, H, spread, low, tight, mode, step, k: 1, u };
   if (spread) {
     const gap = clamp(W * 0.044, 28, 56);
-    // 語りの段に 280px はのこす
-    f.side = Math.round(Math.min(low ? H - 64 : H - 160, 640, W * 0.5, W - gap - 48 - 280));
-    const textW = Math.min(440, W - f.side - gap - 48);
+    // 語りの段に 280px はのこす（ごく小さい画面では、幅の半分）
+    const reserve = W < 480 ? Math.max(180, W * 0.5) : 280;
+    // コマは 860px まで。1280×800 までは 640px のまま。それより大きい画面では、画面の高さに合わせて広げる
+    f.side = Math.round(Math.min(low ? H - 64 : H - 160, 860, W * 0.5, W - gap - 48 - reserve));
+    // k: コマが 640px をこえたぶんの倍率。語り・ヒント・題字・通ってきたコマも、同じ割合で大きくする
+    const k = f.k = low ? 1 : clamp(f.side / 640, 1, 1.35);
+    step = f.step = Math.round(step * k);
+    const textW = Math.round(Math.min(440 * k * u, W - f.side - gap - 48));
     f.left = Math.max(24, Math.round((W - (f.side + gap + textW)) / 2));
     f.top = Math.round((H - f.side) / 2);
     const bottom = f.top + f.side;
     const tx = f.left + f.side + gap;
     f.strip = { left: tx, top: bottom - step };
-    f.hint = { left: tx, width: textW, bottom: H - (bottom - step) + 12 };
+    f.hint = { left: tx, width: textW, bottom: H - (bottom - step) + Math.round(12 * k) };
     const ty = low ? Math.max(50, f.top) : f.top + Math.round(f.side * 0.2);
-    f.text = { left: tx, top: ty, width: textW, bottom: bottom - step - 44 };
+    f.text = { left: tx, top: ty, width: textW, bottom: bottom - step - Math.round(44 * k * u) };
     if (mode === 'title') {
-      const logoW = Math.round(Math.min(low ? 280 : 360, textW * 0.86));
+      const logoW = Math.round(Math.min(low ? 280 : 360 * k, textW * 0.86));
       f.title = { left: tx, width: textW, top: f.top + Math.round(f.side * (low ? 0.16 : 0.3)), logoW };
     }
   } else {
@@ -84,10 +89,10 @@ export function frameFor(W, H, mode = 'game') {
       const logoW = Math.round(Math.min(300, W - 80));
       const ly = Math.round(clamp(54 + (H - 640) * 0.275, 52, 110));
       f.title = { left: 0, width: W, top: ly, logoW };
-      top = ly + Math.round(logoW * LOGO_RATIO) + 128; // 題字・ひとこと・ヒント2行のぶん
+      top = ly + Math.round(logoW * LOGO_RATIO) + Math.round(128 * u); // 題字・ひとこと・ヒント2行のぶん
     }
     // 下に、語り5行とヒントのぶん（250px）をのこす。高さの小さい画面では、行間をつめて6行ぶん
-    const room = tight ? 82 + step + Math.ceil((W < 360 ? 15 : 16) * 1.75 * 6) + 4 : 250;
+    const room = tight ? 82 + step + Math.ceil((W < 360 ? 15 : 16) * u * 1.75 * 6) + 4 : Math.round(250 * u);
     f.side = Math.round(Math.min(W - 32, H * 0.52, H - top - (mode === 'title' ? 28 : room)));
     f.left = Math.round((W - f.side) / 2);
     f.top = top;
@@ -97,7 +102,7 @@ export function frameFor(W, H, mode = 'game') {
     f.text = { left: 20, top: bottom + 10 + step + 16, width: W - 40, bottom: H - 56 };
   }
   // 鳥は、コマの一辺の 17%。タイトルでは、題字の「i」と「g」のあいだに入る大きさ
-  f.bs = Math.round(clamp(f.side * 0.17, 52, 104));
+  f.bs = Math.round(clamp(f.side * 0.17, 52, 104 * f.k));
   if (f.title) f.bs = Math.round(Math.min(f.bs, f.title.logoW * 0.215));
   return f;
 }
@@ -119,8 +124,12 @@ export class Stage {
   fit(mode = this.mode) {
     this.mode = mode;
     const { W, H } = this.size;
-    const f = this.frame = frameFor(W, H, mode);
+    // u: ブラウザの文字サイズの設定（ふつうは 1。style.css で 1.25 までにしてある）
+    const u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+    const f = this.frame = frameFor(W, H, mode, u);
     const st = document.documentElement.style;
+    st.setProperty('--k', f.k.toFixed(3));
+    document.body.classList.toggle('big', f.k > 1.02);
     const px = (k, v) => st.setProperty(k, `${Math.round(v)}px`);
     px('--fx', f.left); px('--fy', f.top); px('--fs', f.side); px('--bs', f.bs);
     px('--tx', f.text.left); px('--ty', f.text.top); px('--tw', f.text.width);
@@ -153,7 +162,7 @@ export class Stage {
     return { plate, perch, zoom, left, top, size, side, frame, toScreen, pct, subject: pct(plate.subject) };
   }
 
-  /** 鳥がとまる位置（画面座標）。鳥がまるごとコマの中に入り、どの向きにもはじけるところ */
+  /** 鳥がとまる位置（画面座標）。鳥がまるごとコマの中に入り、どの向きにもはばたかせられるところ */
   perchPoint(view, birdSize) {
     const { left, top, side } = view.frame;
     const p = view.toScreen(view.perch);

@@ -16,6 +16,8 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+/* 字の大きさは rem で決める。ブラウザの文字サイズの設定についていく（置き場所がくずれないよう、1.25倍まで） */
+html { font-size: clamp(16px, 100%, 20px); }
 body {
   background: var(--paper);
   color: var(--ink);
@@ -32,7 +34,8 @@ button, input, select { font: inherit; color: inherit; }
 #stage {
   position: fixed; inset: 0;
   overflow: hidden;
-  touch-action: none;
+  /* 指1本は鳥のために使う。2本の指でひろげる拡大は、止めない（語りを大きくして読めるように） */
+  touch-action: pinch-zoom;
   cursor: default;
   background: var(--paper);
 }
@@ -297,8 +300,8 @@ body.glide #panel, body.glide #frame-line { transition: left .8s ease, top .8s e
 /* 書きはじめは、線の丸い先が見えないところ（1 より少し先）から */
 @keyframes logo-draw { from { stroke-dashoffset: 1.12; } to { stroke-dashoffset: 0; } }
 @keyframes logo-dot { from { opacity: 0; transform: translateY(-4px); } to { opacity: .9; transform: none; } }
-.tag { margin: 14px 0 0; font-size: 14px; letter-spacing: .3em; text-indent: .3em; line-height: 1.6; color: var(--ink-soft); }
-body.spread:not(.low) .tag { font-size: 16px; margin-top: 18px; }
+.tag { margin: 14px 0 0; font-size: .875rem; letter-spacing: .3em; text-indent: .3em; line-height: 1.6; color: var(--ink-soft); }
+body.spread:not(.low) .tag { font-size: 1rem; margin-top: 18px; }
 
 /* ---------- 上のボタン: 紙の上の文字 ---------- */
 #top {
@@ -308,7 +311,7 @@ body.spread:not(.low) .tag { font-size: 16px; margin-top: 18px; }
 .chip {
   appearance: none; border: 0; background: none; cursor: pointer;
   position: relative; height: 44px; padding: 0 10px;
-  font-size: 13px; letter-spacing: .2em; color: rgba(74, 67, 64, .72);
+  font-size: .8125rem; letter-spacing: .2em; color: rgba(74, 67, 64, .72);
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
 }
 /* AIを使っているしるし: 小さな点。AIなしは輪郭だけ、AIありは塗る */
@@ -334,6 +337,11 @@ body.spread #skip-btn { left: calc(var(--tx) - 12px); }
 
 /* 開いた直後: スクリプトが置き場所を決めるまで、題字・枠・ボタンは見せない（紙の地だけ） */
 body.boot #stage, body.boot #title-card, body.boot #top, body.boot #steps { visibility: hidden; }
+/* スクリプトが動かない・届かないときの知らせ（動きだしたら消す） */
+.boot-note { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: var(--paper); }
+.boot-note p { margin: 0; max-width: 26em; white-space: pre-line; font-size: .9375rem; line-height: 2; letter-spacing: .06em; color: var(--ink); }
+.boot-note .boot-name { font-size: 1.5rem; letter-spacing: .2em; margin-bottom: 10px; }
+body:not(.boot) #boot-note { display: none; }
 
 /* ---------- 語り: コマの外の、紙の上に書く ---------- */
 #caption {
@@ -345,7 +353,7 @@ body.spread #caption { text-align: left; }
 #caption.on { opacity: 1; }
 #caption p {
   margin: 0 auto; max-width: 30em;
-  font-size: clamp(16px, 1vw + 8px, 18px);
+  font-size: clamp(1rem, 1vw + .5rem, 1.125rem);
   line-height: 2; letter-spacing: .08em;
   /* せまい幅で折り返すとき、ことばの切れ目で折って、行の長さをそろえる。どちらも js/phrase.js がやる */
   line-break: strict;
@@ -355,12 +363,12 @@ body.spread #caption { text-align: left; }
 }
 body.spread #caption p { margin: 0; }
 @media (min-width: 900px) { #caption p { letter-spacing: .1em; } }
-@media (max-width: 359px) { #caption p { font-size: 15px; } }
-body.low #caption p { font-size: 15px; line-height: 1.75; }
+@media (max-width: 359px) { #caption p { font-size: .9375rem; } }
+body.low #caption p { font-size: .9375rem; line-height: 1.75; }
 body.tight #caption p { line-height: 1.75; }
 /* その場面の文が段に入りきらないとき: 字を少し小さくして、ぜんぶ読めるように（js の sizeCaption が決める） */
-body #caption.c1 p { font-size: 15px; line-height: 1.7; }
-body #caption.c2 p { font-size: 14px; line-height: 1.6; letter-spacing: .04em; }
+body #caption.c1 p { font-size: min(.9375rem, 16px); line-height: 1.7; }
+body #caption.c2 p { font-size: min(.875rem, 15px); line-height: 1.6; letter-spacing: .04em; }
 #caption p.gone { display: none; }
 #caption p.in { opacity: 1; filter: none; transform: none; }
 #caption p.old { opacity: .5; }
@@ -371,11 +379,13 @@ body #caption.c2 p { font-size: 14px; line-height: 1.6; letter-spacing: .04em; }
   position: fixed; left: var(--hx, 16px); width: var(--hw, calc(100vw - 32px)); z-index: 11;
   bottom: max(var(--hb, 18px), calc(env(safe-area-inset-bottom) + 8px));
   margin: 0; text-align: center; pointer-events: none;
-  font-size: 13px; letter-spacing: .2em; line-height: 1.9; color: rgba(74, 67, 64, .78); white-space: pre-line;
+  font-size: .8125rem; letter-spacing: .2em; line-height: 1.9; color: rgba(74, 67, 64, .78); white-space: pre-line;
   opacity: 0; transition: opacity .6s ease;
 }
 body.spread #hint:not(.title) { text-align: left; }
 #hint.on { opacity: 1; }
+/* ごく小さい画面で、語りのさいごの行と重なるときは、ヒントのほうをゆずる */
+#hint.yield { opacity: 0; }
 @media (max-width: 380px) { #hint:not(.title) { letter-spacing: .12em; } }
 /* 練習中の「いま、これを」は、文字の下に、手で引いた朱の線を1本（鳥の動きの案内なので、朱を使う） */
 #hint.guide { color: var(--ink); padding-bottom: 7px; background: var(--line-bird) center bottom / min(100%, 15em) 6px no-repeat; }
@@ -383,7 +393,7 @@ body.spread #hint.guide { background-position: left bottom; }
 /* タイトルのヒントは、題字の下に。明滅させない */
 #hint.title {
   left: var(--lx, 0); width: var(--lw, 100%); bottom: auto; top: var(--hint-y, 70vh);
-  text-align: center; font-size: 15px; letter-spacing: .2em; line-height: 2; color: rgba(74, 67, 64, .85);
+  text-align: center; font-size: .9375rem; letter-spacing: .2em; line-height: 2; color: rgba(74, 67, 64, .85);
 }
 
 /* お知らせ: 紙の切れはし */
@@ -396,7 +406,7 @@ body.spread #hint.guide { background-position: left bottom; }
   padding: 10px 18px; border-radius: 3px;
   background: var(--paper-top); color: var(--ink);
   border: 1px solid rgba(74, 67, 64, .35);
-  font-size: 13px; letter-spacing: .06em; line-height: 1.7;
+  font-size: .8125rem; letter-spacing: .06em; line-height: 1.7;
   opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease;
 }
 #toast.on { opacity: 1; transform: none; }
@@ -442,27 +452,34 @@ body.low .overlay.first .card-logo { display: none; }
 body.low .overlay.first .lead { line-height: 1.75; margin-bottom: 0; }
 body.low .overlay.first .actions { align-items: flex-start; margin-top: 6px; }
 body.low .overlay.first .fine { margin-top: 4px; }
+/* 小さいスマホの横向き（568×320 など）: 見出しを1行ずつに、本文をさいごまで画面の中に */
+@media (max-width: 620px) {
+  body.low .overlay.first .card { gap: 24px; }
+  body.low .overlay.first .wel-a { flex: 1.25 1 0; }
+  body.low .overlay.first .card h2 { font-size: 1.25rem; margin-bottom: 8px; }
+  body.low .overlay.first .lead { font-size: .875rem; line-height: 1.7; }
+}
 .overlay.first .actions { justify-content: center; flex-direction: column; align-items: center; gap: 2px; }
 .card-logo { display: block; margin: 0 auto 26px; width: 170px; height: auto; }
 .close-btn {
   position: absolute; top: 4px; right: 8px;
   appearance: none; border: 0; background: none; cursor: pointer;
   height: 44px; padding: 0 10px;
-  font-size: 13px; letter-spacing: .2em; color: var(--ink-soft);
+  font-size: .8125rem; letter-spacing: .2em; color: var(--ink-soft);
 }
-.eyebrow { margin: 0 0 6px; font-size: 13px; letter-spacing: .3em; color: var(--ink-soft); }
-.card h2 { margin: 0 0 18px; font-weight: 500; font-size: 24px; letter-spacing: .12em; text-wrap: balance; }
+.eyebrow { margin: 0 0 6px; font-size: .8125rem; letter-spacing: .3em; color: var(--ink-soft); }
+.card h2 { margin: 0 0 18px; font-weight: 500; font-size: 1.5rem; letter-spacing: .12em; text-wrap: balance; }
 /* 見出しは、ことばのまとまりの途中で折り返さない */
 .nb { display: inline-block; font-style: inherit; }
 .you .nb { font-style: normal; }
 .moves { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
-.moves li { display: grid; grid-template-columns: 7.3em 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.8; }
+.moves li { display: grid; grid-template-columns: 7.3em 1fr; gap: 12px; align-items: baseline; font-size: .9375rem; line-height: 1.8; }
 .moves b { font-weight: 600; letter-spacing: .15em; color: var(--ink); }
 /* 幅のせまい画面: 見出しを上に、説明を下に（説明の行が短くなりすぎないように） */
 @media (max-width: 380px) { .moves li { grid-template-columns: 1fr; gap: 0; } }
-.fine { margin: 10px 0 0; font-size: 13px; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
+.fine { margin: 10px 0 0; font-size: .8125rem; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
 .fine a { color: inherit; }
-.lead { margin: 0 0 6px; font-size: 15px; line-height: 2; letter-spacing: .06em; }
+.lead { margin: 0 0 6px; font-size: .9375rem; line-height: 2; letter-spacing: .06em; }
 
 /* 語りの設定: えんぴつの丸でえらぶ */
 .modes { display: grid; gap: 4px; margin-bottom: 16px; }
@@ -480,25 +497,25 @@ body.low .overlay.first .fine { margin-top: 4px; }
 .mode input:checked { background: var(--ink); }
 .mode input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--paper-top), 0 0 0 4px var(--ink); }
 .mode b { display: block; font-weight: 600; letter-spacing: .1em; }
-.mode small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+.mode small { display: block; margin-top: 2px; font-size: .8125rem; line-height: 1.7; color: var(--ink-soft); }
 .mode.off { cursor: default; }
 .mode.off input { border-style: dashed; opacity: .5; cursor: default; }
 .mode.off b { color: var(--ink-soft); font-weight: 400; }
-.mode b em { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .5em; }
-.mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
+.mode b em { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: .75rem; letter-spacing: .06em; color: var(--ink-soft); margin-left: .5em; }
+.mode b i { display: inline-block; white-space: nowrap; font-style: normal; font-weight: 400; font-size: .75rem; letter-spacing: .06em; color: var(--ink-soft); margin-left: .6em; }
 
 /* ボタン: 文字と、手で引いた下線。押せる高さ（44px）は、見えない余白でとる */
 .actions { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 18px; }
 .primary, .ghost {
   appearance: none; cursor: pointer; border: 0; background: none;
   min-height: 46px; padding: 6px 2px 10px;
-  font-size: 16px; letter-spacing: .16em;
+  font-size: 1rem; letter-spacing: .16em;
   max-width: 100%;
 }
 .primary { color: var(--ink); background: var(--line-ink) center calc(100% - 6px) / 100% 6px no-repeat; }
-.ghost { color: var(--ink-soft); font-size: 15px; }
+.ghost { color: var(--ink-soft); font-size: .9375rem; }
 @media (max-width: 360px) {
-  .primary, .ghost { font-size: 15px; letter-spacing: .08em; }
+  .primary, .ghost { font-size: .9375rem; letter-spacing: .08em; }
 }
 
 /* ---------- 結末: 通ってきたコマを、鳥の道でつなぐ ---------- */
@@ -512,17 +529,17 @@ body.low .ending-card > div { flex: 1 1 0; min-width: 0; }
 @media (max-width: 660px) {
   body.low .ending-card { gap: 24px; --cg: 10px; --cs: min(52px, calc((54vw - 74px) / 5)); }
   body.low .ending-card > .end-a { flex: 0 0 calc(54vw - 34px); }
-  body.low #chain li > span { font-size: 10.5px; letter-spacing: 0; }
+  body.low #chain li > span { font-size: .6562rem; letter-spacing: 0; }
 }
 /* 幅のせまい画面: となりの名前とくっつかないように、字を少し小さく */
-@media (max-width: 359px) { body #chain li > span { font-size: 10.5px; letter-spacing: 0; } }
-body.low .ending-card h2 { margin: 2px 0 16px; font-size: 28px; }
+@media (max-width: 359px) { body #chain li > span { font-size: .6562rem; letter-spacing: 0; } }
+body.low .ending-card h2 { margin: 2px 0 16px; font-size: 1.75rem; }
 body.low #chain-wrap { margin-bottom: 0; }
-body.low .deed { font-size: 16px; line-height: 2; }
+body.low .deed { font-size: 1rem; line-height: 2; }
 body.low .you { margin-top: 14px; }
 body.low .you img { width: 96px; }
 body.low .ending-card .actions { margin-top: 8px; }
-.ending-card h2 { margin: 4px 0 24px; font-weight: 500; font-size: clamp(26px, 6vw, 38px); letter-spacing: .3em; text-indent: .3em; }
+.ending-card h2 { margin: 4px 0 24px; font-weight: 500; font-size: clamp(1.625rem, 6vw, 2.375rem); letter-spacing: .3em; text-indent: .3em; }
 #chain-wrap { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 26px; }
 #chain { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: var(--cg); }
 #chain li {
@@ -535,7 +552,7 @@ body.low .ending-card .actions { margin-top: 8px; }
   mask: var(--panel-edge) center / 100% 100% no-repeat;
 }
 /* 名前は、ことばの切れめ（js が入れる）でだけ折る。字のとちゅうでは折らない */
-#chain li > span { word-break: keep-all; overflow-wrap: normal; display: block; margin: 8px calc(var(--cg) / -2 + 1px) 0; font-size: 12px; letter-spacing: .02em; line-height: 1.45; color: var(--ink); text-wrap: balance; line-break: strict; }
+#chain li > span { word-break: keep-all; overflow-wrap: normal; display: block; margin: 8px calc(var(--cg) / -2 + 1px) 0; font-size: .75rem; letter-spacing: .02em; line-height: 1.45; color: var(--ink); text-wrap: balance; line-break: strict; }
 #chain li > span.brk { word-break: normal; overflow-wrap: anywhere; }
 /* 鳥の飛んだ道: コマからコマへ、朱の細い線がつなぐ */
 #chain-path { position: absolute; left: 0; top: 0; width: 100%; height: var(--cs); overflow: visible; pointer-events: none; }
@@ -544,11 +561,11 @@ body.low .ending-card .actions { margin-top: 8px; }
 #chain-path path.still { animation: none; stroke-dashoffset: 0; }
 @keyframes path-draw { to { stroke-dashoffset: 0; } }
 @keyframes chain { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.deed { margin: 0; white-space: pre-line; text-wrap: balance; font-size: clamp(16px, 3.6vw, 19px); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 1s); }
+.deed { margin: 0; white-space: pre-line; text-wrap: balance; font-size: clamp(1rem, 3.6vw, 1.1875rem); line-height: 2.2; letter-spacing: .14em; opacity: 0; animation: chain 1.4s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 1s); }
 .deed + .deed { animation-delay: calc(var(--n, 6) * .36s + 2.1s); }
 .you { margin: 30px 0 0; font-size: 0; opacity: 0; animation: chain 1.6s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 3.3s); }
 .you img { display: block; margin: 0 auto; width: 120px; height: auto; }
-.you span { display: block; margin-top: 10px; text-wrap: balance; font-size: 13px; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
+.you span { display: block; margin-top: 10px; text-wrap: balance; font-size: .8125rem; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
 .ending-card .actions { justify-content: center; margin-top: 26px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 4s); }
 /* ふれると、残りがすぐ出る */
 .ending.quick #chain li, .ending.quick .deed, .ending.quick .you, .ending.quick .ending-card .actions { animation-delay: 0s !important; animation-duration: .35s !important; }
@@ -567,6 +584,26 @@ body.low .ending-card .actions { margin-top: 8px; }
   #chain-path path { animation: none; stroke-dashoffset: 0; }
 }
 
+/* ---------- 大きい画面（PC の 1440×900 より上）: コマが大きくなったぶん、文字も同じ割合（--k）で大きく ---------- */
+body.big #caption p { font-size: calc(1.125rem * var(--k)); }
+body.big #caption.c1 p { font-size: calc(.9375rem * var(--k)); }
+body.big #caption.c2 p { font-size: calc(.875rem * var(--k)); }
+body.big #hint { font-size: calc(.8125rem * var(--k)); }
+body.big #hint.title { font-size: calc(.9375rem * var(--k)); }
+body.big .tag { font-size: calc(1rem * var(--k)); margin-top: calc(18px * var(--k)); }
+body.big #toast { font-size: calc(.8125rem * var(--k)); }
+body.big .chip { font-size: calc(.8125rem * var(--k)); }
+/* 右上のボタンと「とばす」は、画面のすみではなく、絵と語りのかたまりの上のはしに */
+body.big #top { top: calc(var(--fy) - 10px); right: auto; left: calc(var(--tx) + var(--tw)); transform: translateX(-100%); margin-left: 10px; }
+body.big #skip-btn { top: calc(var(--fy) - 10px); }
+body.big .ending-card { font-size: calc(1rem * var(--k)); --cs: calc(96px * var(--k)); --cg: calc(14px * var(--k)); }
+body.big .ending-card h2 { font-size: calc(2.375rem * var(--k)); }
+body.big .ending-card .eyebrow, body.big .you span { font-size: calc(.8125rem * var(--k)); }
+body.big #chain li > span { font-size: calc(.75rem * var(--k)); }
+body.big .deed { font-size: calc(1.1875rem * var(--k)); }
+body.big .you img { width: calc(120px * var(--k)); }
+body.big .ending-card .primary { font-size: calc(1rem * var(--k)); }
+
 /* ---------- せまい画面 ---------- */
 /* 小さいスマホでは、右上を「語り」「？」に */
 @media (max-width: 380px) {
@@ -578,7 +615,7 @@ body.low .ending-card .actions { margin-top: 8px; }
   .modes { margin-bottom: 12px; }
   .mode { padding: 8px 10px 8px 12px; }
   .mode small { line-height: 1.6; }
-  .card h2 { font-size: 21px; margin-bottom: 14px; }
+  .card h2 { font-size: 1.3125rem; margin-bottom: 14px; }
 }
 /* カードそのものが選ばれているとき（開いた直後）は、わくを出さない */
 .card:focus, .ending-card:focus { outline: none; }

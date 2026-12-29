@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>tori-ga — 鳥は、何も知らない。</title>
   <meta name="description" content="鳥を、そっとはばたかせる。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。">
   <meta name="theme-color" content="#F4F0E8">
@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
 </head>
 <body class="boot">
   <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
@@ -182,6 +182,25 @@
     </div>
   </section>
 
-  <script type="module" src="js/main.js?v=31"></script>
+  <!-- スクリプトが動かない・届かないとき: 紙の色だけの画面にせず、ひとこと知らせる -->
+  <noscript><div class="boot-note"><p class="boot-name">tori-ga</p><p>このゲームは JavaScript を使います。<br>ブラウザの設定で JavaScript を有効にして、もういちど開いてください。</p></div></noscript>
+  <div id="boot-note" class="boot-note" role="status" hidden><p class="boot-name">tori-ga</p><p id="boot-text"></p><p><button type="button" class="primary" onclick="location.reload()">もういちど開く</button></p></div>
+  <script>
+    (function () {
+      var TEXT = {
+        fail: '読みこめませんでした。\n通信のようすを確かめて、\nもういちど開いてみてください。',
+        slow: '読みこみに時間がかかっています。\nしばらく待っても始まらないときは、\nもういちど開いてみてください。',
+        old: 'このブラウザでは動かせません。\n新しいブラウザで開いてください。'
+      };
+      window.__bootNote = function (why) {
+        if (!document.body.classList.contains('boot')) return;
+        document.getElementById('boot-text').textContent = TEXT[why];
+        document.getElementById('boot-note').hidden = false;
+      };
+      setTimeout(function () { if (document.getElementById('boot-note').hidden) window.__bootNote('slow'); }, 8000);
+    })();
+  </script>
+  <script nomodule>window.__bootNote('old');</script>
+  <script type="module" src="js/main.js?v=32" onerror="__bootNote('fail')"></script>
 </body>
 </html>

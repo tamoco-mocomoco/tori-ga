@@ -134,8 +134,8 @@ export function seedScene(ctx) {
   const cand = pick(fresh.length ? fresh : cands);
   const lines = [...(beat.lines[action.kind] || beat.lines.any || beat.lines.fly || Object.values(beat.lines)[0])];
   const sig = action.kind === 'fly' ? action.sig : null;
-  // はじいた強さで、鳥の動きを語る1文が変わる
-  let mannerAt = -1; // はじき方に合わせて差しかえた文（AIは、この文を言いかえない）
+  // はばたかせた強さで、鳥の動きを語る1文が変わる
+  let mannerAt = -1; // はばたかせ方に合わせて差しかえた文（AIは、この文を言いかえない）
   if (sig && beat.manner) {
     const how = sig.power < 0.4 ? 'soft' : sig.power > 0.7 ? 'strong' : null;
     if (how && beat.manner[how]) { mannerAt = beat.manner.at || 0; lines[mannerAt] = beat.manner[how]; }
@@ -146,7 +146,7 @@ export function seedScene(ctx) {
   if (action.kind === 'stay' && !beat.final && ['none', 'cool', 'pale', 'warm'].includes(tint) && Math.random() < 0.5) tint = 'dusk';
 
   const fx = [...beat.fx];
-  // はじいた向きで、場面の空気が変わる: 高く飛ぶと光がさし、低く飛ぶと霧がかかる
+  // はばたかせた向きで、場面の空気が変わる: 高く飛ぶと光がさし、低く飛ぶと霧がかかる
   const air = sig && !beat.final ? (sig.dir === 'up' ? 'light' : sig.dir === 'down' ? 'mist' : sig.wobble > 0.45 ? 'dust' : null) : null;
   const extra = air || (Math.random() < 0.35 ? pick(['mist', 'dust']) : null);
   if (extra && !fx.includes(extra) && !(extra === 'light' && rail.sky === 'night')) fx.push(extra);

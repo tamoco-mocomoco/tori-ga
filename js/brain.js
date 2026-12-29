@@ -54,7 +54,7 @@ export const MODELS = [
 ];
 export const modelByKey = (key) => MODELS.find((m) => m.key === key);
 
-// 空気は、コードが選ぶ（はじいた向きと、くじ）。AIは、その空気が伝わるように1文を語りなおす
+// 空気は、コードが選ぶ（はばたかせた向きと、くじ）。AIは、その空気が伝わるように1文を語りなおす
 const WEATHER = {
   はれ: { fx: ['light', 'dust'], hints: ['日ざし', 'あかるい光'] },
   きり: { fx: ['mist'], tint: 'pale', hints: ['霧', '白いもや'] },
@@ -145,13 +145,13 @@ export function readLine(text) {
 
 /**
  * この場面で、AIに語りなおしてもらう文をえらぶ。
- * - はじいて入った場面: 鳥の文に、飛び方（高さとゆらぎ）を足す
+ * - はばたかせて入った場面: 鳥の文に、飛び方（高さとゆらぎ）を足す
  * - もう1文に、空気を足す
  */
 export function planLines(lines, action, air, skip = -1, indoor = false) {
   const tasks = [];
   const taken = (i) => tasks.some((t) => t.at === i);
-  // skip = はじき方に合わせて、もう差しかえてある文。せりふの文と合わせて、言いかえない
+  // skip = はばたかせ方に合わせて、もう差しかえてある文。せりふの文と合わせて、言いかえない
   const idx = lines.map((_, i) => i).filter((i) => i !== skip && !/[「」]/.test(lines[i]));
   const birds = idx.filter((i) => lines[i].includes('鳥'));
   // 飛び方を足すのは、鳥が動いている文だけ（「鳥が描かれた」「鳥がいた」には足さない）
@@ -264,6 +264,9 @@ export function applyAir(scene, air, ctx) {
   return scene;
 }
 
+/** 読みこみを、とちゅうで止めたしるし */
+const stopped = () => new DOMException('読みこみを止めました', 'AbortError');
+
 export class Brain {
   constructor() {
     this.kind = 'seed'; // 'seed' | 'builtin' | 'webllm'
@@ -276,6 +279,7 @@ export class Brain {
     this.recoveries = 0;
     this.failures = 0;
     this.cancel = null; // 生成中の場面を、外から打ち切る
+    this.loading = null; // 読みこみのとちゅうなら、それを止める AbortController
     this.onStatus = () => {};
     this.status = { state: 'seed' }; // seed | loading | ready | error
   }
@@ -312,13 +316,18 @@ export class Brain {
     const model = modelByKey(modelKey) || modelByKey('seed');
     const seq = ++this.loadSeq;
     this.resting = false;
+    // 前の読みこみがとちゅうなら、そこで止める（ダウンロードを、だまって続けない）。取りおわったぶんは、ブラウザに残る
+    this.loading?.abort();
+    this.loading = null;
     if (model.kind === 'seed') { await this._release(); this._set({ state: 'seed' }); return true; }
     const set = (extra) => { if (seq === this.loadSeq) this._set({ state: 'loading', label: model.label, ...extra }); };
     set({ phase: 'start', progress: 0 });
+    const ac = this.loading = new AbortController();
     try {
       await this._release();
-      if (model.kind === 'builtin') await this._loadBuiltin(set);
-      else await this._loadWebLLM(model, set);
+      if (model.kind === 'builtin') await this._loadBuiltin(set, ac.signal);
+      else await this._loadWebLLM(model, set, ac.signal);
+      if (this.loading === ac) this.loading = null;
       if (seq !== this.loadSeq) return false;
       this.modelKey = model.key;
       this.kind = model.kind;
@@ -346,17 +355,20 @@ export class Brain {
   }
 
   // ---------- ブラウザ内蔵AI ----------
-  async _loadBuiltin(set) {
+  async _loadBuiltin(set, signal) {
     if (!('LanguageModel' in self)) throw new Error('このブラウザには内蔵AIがありません');
     set({ phase: 'warmup' });
-    this.base = await self.LanguageModel.create({
+    const base = await self.LanguageModel.create({
       ...LANGS,
+      signal,
       initialPrompts: [{ role: 'system', content: SYSTEM }, ...SHOTS],
       monitor: (m) => m.addEventListener('downloadprogress', (e) => {
         if (e.loaded > 0 && e.loaded < 1) set({ phase: 'download', progress: e.loaded });
         else set({ phase: 'warmup' });
       }),
     });
+    if (signal.aborted) { try { base.destroy(); } catch {} throw stopped(); }
+    this.base = base;
     this.modelId = 'builtin';
   }
 
@@ -380,7 +392,7 @@ export class Brain {
   }
 
   // ---------- WebLLM ----------
-  async _loadWebLLM(model, set) {
+  async _loadWebLLM(model, set, signal) {
     const gpu = await Brain.gpu();
     if (!gpu.ok) throw new Error('このブラウザでは WebGPU が使えません');
     const id = gpu.f16 ? model.f16 : model.f32;
@@ -397,11 +409,13 @@ export class Brain {
     };
     let prefetched = false;
     try {
-      await this._prefetch(appConfig.model_list.find((m) => m.model_id === id), set);
+      await this._prefetch(appConfig.model_list.find((m) => m.model_id === id), set, signal);
       prefetched = true;
     } catch (e) {
+      if (signal.aborted) throw stopped();
       console.warn('[tori-ga] 並列ダウンロードに失敗。WebLLM 標準の取得に切り替えます', e);
     }
+    if (signal.aborted) throw stopped(); // 取りおわっても、もう使わないAIの準備は始めない
     set({ phase: 'init', progress: 1 });
     const creating = webllm.CreateMLCEngine(id, {
       appConfig,
@@ -409,7 +423,10 @@ export class Brain {
     });
     // ダウンロードが済んでいるのに準備が終わらないなら、GPU が応答していない
     creating.catch(() => {});
-    this.engine = prefetched ? await orFail(creating, INIT_MS, 'AIの準備が終わりませんでした（GPUが応答しません）') : await creating;
+    const engine = prefetched ? await orFail(creating, INIT_MS, 'AIの準備が終わりませんでした（GPUが応答しません）') : await creating;
+    // 準備のあいだに、ほかの語りかたへ切りかえられた: 使わないので、すぐ手ばなす
+    if (signal.aborted) { try { within(engine.unload(), 3000).catch(() => {}); } catch {} throw stopped(); }
+    this.engine = engine;
     this.modelId = id;
   }
 
@@ -417,7 +434,7 @@ export class Brain {
    * モデルの重みを、先にブラウザのキャッシュへ並列ダウンロードする。
    * WebLLM と同じ保存先（Cache API "webllm/model"、キーは URL）に入れるので、あとの読み込みはキャッシュから終わる。
    */
-  async _prefetch(rec, set) {
+  async _prefetch(rec, set, signal) {
     let base = rec.model.replace(/\/+$/, '');
     base = /\/resolve\//.test(base) ? `${base}/` : `${base}/resolve/main/`;
     const cache = await caches.open('webllm/model');
@@ -427,8 +444,8 @@ export class Brain {
     if (hit) {
       text = await hit.text();
     } else {
-      let res = await fetch(manifestUrl);
-      if (!res.ok) res = await fetch(`${base}ndarray-cache.json`); // 古い配布形式の名前
+      let res = await fetch(manifestUrl, { signal });
+      if (!res.ok) res = await fetch(`${base}ndarray-cache.json`, { signal }); // 古い配布形式の名前
       if (!res.ok) throw new Error(`モデル情報を取得できません (${res.status})`);
       text = await res.text();
       await cache.put(manifestUrl, new Response(text, { headers: { 'content-type': 'application/json' } }));
@@ -454,7 +471,7 @@ export class Brain {
       for (let attempt = 0; ; attempt++) {
         let got = 0;
         try {
-          const res = await fetch(url);
+          const res = await fetch(url, { signal });
           if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
           const reader = res.body.getReader();
           const chunks = [];
@@ -470,14 +487,15 @@ export class Brain {
           return;
         } catch (e) {
           loaded -= got;
-          if (attempt >= 2) throw e;
+          if (signal.aborted || attempt >= 2) throw e;
           await delay(800 * (attempt + 1));
         }
       }
     };
     let next = 0;
-    const worker = async () => { while (next < todo.length) await fetchOne(todo[next++]); };
+    const worker = async () => { while (next < todo.length && !signal.aborted) await fetchOne(todo[next++]); };
     await Promise.all(Array.from({ length: Math.min(PARALLEL, todo.length) }, worker));
+    if (signal.aborted) throw stopped();
     report(true);
   }
 

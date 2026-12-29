@@ -1,5 +1,5 @@
 // 指の動きを、鳥の行動に読みかえる。
-//   はじく（ドラッグして放す） → fly   … 向き・強さ・ゆらぎを「飛び方」(sig) として記録
+//   はばたかせる（ドラッグして放す） → fly   … 向き・強さ・ゆらぎを「飛び方」(sig) として記録
 //   タップ                     → sing
 //   長押し                     → stay
 
@@ -142,4 +142,6 @@ export function attachFlick(stage, api) {
   stage.addEventListener('pointerup', end);
   stage.addEventListener('pointercancel', end);
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
+  // 押しているとちゅうで、ほかの入力（キーボード）が鳥を動かした: この押しは、なかったことにする
+  return { cancel() { clearTimers(); if (s) s.done = true; } };
 }

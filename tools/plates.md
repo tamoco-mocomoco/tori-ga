@@ -202,12 +202,12 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `kodama-4b` | 9441 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
 | `maboroshi-1a` | 18172 | a dim misty room at night, one softly glowing pale rectangle of light, a faint tiny figure of a person in front of it, pale indigo, grey and cold white |
 | `eki-5b` | 3541 | morning light beyond a pale arch, a faint tiny figure of two people walking away side by side with long soft shadows, cream, pale gold and light blue |
-| `wakuchin-2a` | 7263 | a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow |
-| `wakuchin-2b` | 7261 | a quiet room at dawn, the soft pale mound of a blanket on a bed, a tiny glass vial catching the light on a small table, a pale window, pale blue, cream and soft yellow |
+| `wakuchin-2a` | 7263 | a quiet pale room at dawn seen from across the room, a narrow white bed with the small soft shape of someone asleep under a pale blanket, a small pale head on the pillow, a tiny glass vial on a bedside table, a pale bright window, pale blue, cream and soft yellow |
+| `wakuchin-2b` | 7261 | a quiet pale room at dawn seen from across the room, a narrow white bed with the small soft shape of someone asleep under a pale blanket, a small pale head on the pillow, a tiny glass vial on a bedside table, a pale bright window, pale blue, cream and soft yellow |
 | `haguruma-3a` | 2342 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
 | `haguruma-3b` | 2344 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
 | `shirabe-2a` | 15242 | a dim misty basement room, a small high window with a soft shaft of pale light, the faint long shape of a violin case in the corner, pale brown, grey and cream |
-| `shirabe-3a` | 15343 | a dim misty basement room, a small high window, a soft shaft of pale light falling on the faint pale brown shape of a violin, dust floating, pale brown, grey and cream |
+| `shirabe-3a` | 15364 | a dim misty basement room, a small high window, a soft shaft of pale light falling on a vague blurred pale brown violin shape lying on a low stand, the violin is only a soft smudge with bleeding edges, dust floating, pale brown, grey and cream |
 | `watari-2a` | 13242 | a low table by a pale window, a few open notebooks and a small cup on it, a snowy garden outside, pale cream and grey |
 | `watari-2b` | 13241 | a low table by a pale window, a few open notebooks and a small cup on it, a snowy garden outside, pale cream and grey |
 | `kodama-2a` | 9241 | a quiet room at night seen from a distance, the soft pale yellow glow of a small lamp on a desk, a small cup, a pale window, pale indigo, cream and soft yellow |
@@ -229,8 +229,8 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `kodama-4a` | 9442 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
 | `sudachi-1a` | 9642 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
 | `sudachi-1b` | 9644 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
-| `su-4a` | 14441 | an empty nest woven from twigs and strips of pale paper on a branch, soft light, pale cream, soft brown and ink blue |
-| `su-4b` | 14444 | an empty nest woven from twigs and strips of pale paper on a branch, soft light, pale cream, soft brown and ink blue |
+| `su-4a` | 14463 | a vague pale brown ring-shaped blot like an empty nest, a loose soft wash with a paler empty middle, resting on one soft brown branch stroke, a few faint ink blue dabs in the wash, pale cream, soft brown and ink blue |
+| `su-4b` | 14465 | a vague pale brown ring-shaped blot like an empty nest, a loose soft wash with a paler empty middle, resting on one soft brown branch stroke, a few faint ink blue dabs in the wash, pale cream, soft brown and ink blue |
 | `orizuru-1a` | 19141 | a low desk by a pale window, one small square sheet of pale paper on the desk, soft evening light, pale blue-grey, cream and a touch of soft pink |
 | `orizuru-1b` | 19143 | a low desk by a pale window, one small square sheet of pale paper on the desk, soft evening light, pale blue-grey, cream and a touch of soft pink |
 | `orizuru-2a` | 19243 | a wide bright classroom window with a long pale windowsill, one tiny folded paper shape on the sill, bare branches outside, pale cream, light blue and soft yellow |
@@ -242,13 +242,13 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `orizuru-5a` | 19553 | the inside of a very wide pale tent in soft misty light, a row of low pale beds far away, a tiny blurred silhouette of a small child sitting on the floor very far away, almost dissolved in the mist, a small pale box beside, pale ochre, cream and soft grey |
 | `orizuru-5b` | 19552 | the inside of a very wide pale tent in soft misty light, a row of low pale beds far away, a tiny blurred silhouette of a small child sitting on the floor very far away, almost dissolved in the mist, a small pale box beside, pale ochre, cream and soft grey |
 | `kago-1a` | 20163 | a dim misty room at night, one softly glowing pale rectangle of light, inside it one single small flower with soft cornflower blue petals, the flower is clearly blue, pale indigo, grey and soft blue |
-| `kago-1b` | 20141 | a dim misty room at night, one softly glowing pale rectangle of light, inside it one single small flower with soft cornflower blue petals, the flower is clearly blue, pale indigo, grey and soft blue |
+| `kago-1b` | 20141 | a dim misty room at night, one softly glowing pale rectangle of light with a single small pale blue flower shape in it, pale indigo, grey and soft blue |
 | `kago-2a` | 20241 | many small pale blue flowers repeating all over the paper like a soft pattern, almost all the same, pale blue, cream and light indigo |
 | `kago-2b` | 20242 | many small pale blue flowers repeating all over the paper like a soft pattern, almost all the same, pale blue, cream and light indigo |
 | `kago-3a` | 20341 | a wide pale blue-grey wall with one very small closed window high up, thin faint vertical lines like the bars of a cage in the mist, pale blue, grey and cream |
 | `kago-3b` | 20343 | a wide pale blue-grey wall with one very small closed window high up, thin faint vertical lines like the bars of a cage in the mist, pale blue, grey and cream |
 | `kago-4a` | 20463 | one single tiny dull crimson berry painted as a soft flat blot of watercolor with blurred bleeding edges, a thin faint curved stem, a wide empty pale background with a faint rose wash, cream, pale grey and a touch of dull red |
-| `kago-4b` | 20451 | one single tiny dull crimson berry painted as a soft flat blot of watercolor with blurred bleeding edges, a thin faint curved stem, a wide empty pale background with a faint rose wash, cream, pale grey and a touch of dull red |
+| `kago-4b` | 20451 | one single small soft red berry resting on a wide empty pale surface, a faint pale window far behind in the mist, almost nothing else, cream, pale grey and a touch of soft red |
 | `kago-5a` | 20542 | an open window with a pale curtain drifting, outside a market street in morning mist with many soft patches of different colors, pale yellow, soft green, pale pink, light blue and cream |
 | `kago-5b` | 20541 | an open window with a pale curtain drifting, outside a market street in morning mist with many soft patches of different colors, pale yellow, soft green, pale pink, light blue and cream |
 | `tonari-1a` | 21143 | the pale wall of an old apartment block with rows of small balconies, one balcony with a closed pale curtain, late afternoon light, pale grey, cream and soft ochre |
@@ -257,10 +257,10 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `tonari-2b` | 21243 | two neighboring balconies on a pale apartment wall seen from outside, pale laundry hanging on one, a closed curtain on the other, a faint tiny figure of a person on the left balcony far away, soft afternoon light, cream, pale grey and light blue |
 | `tonari-3a` | 21351 | a long pale open-air corridor of an apartment block in soft daylight, a row of pale doors fading into mist, one small mailbox with pale papers sticking out, pale grey, cream and light blue |
 | `tonari-3b` | 21352 | a long pale open-air corridor of an apartment block in soft daylight, a row of pale doors fading into mist, one small mailbox with pale papers sticking out, pale grey, cream and light blue |
-| `tonari-4a` | 21461 | a small warm room, a low table with two small cups and a kettle, soft steam, a pale window with an open curtain, warm cream, soft yellow and pale brown |
+| `tonari-4a` | 21461 | a small warm room, a low table by a pale window with a wide empty window sill, exactly two small cups on the table, soft steam, an open curtain, warm cream, soft yellow and pale brown |
 | `tonari-4b` | 21443 | a small warm room, a low table with two small cups and a kettle, soft steam, a pale window with an open curtain, warm cream, soft yellow and pale brown |
-| `tonari-5a` | 21562 | morning, a balcony railing with a small shallow dish of water on it, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
-| `tonari-5b` | 21564 | morning, a balcony railing with a small shallow dish of water on it, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
+| `tonari-5a` | 21562 | morning, close view of an apartment balcony with a thin iron railing of simple straight vertical bars, a small shallow dish of water on the floor, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
+| `tonari-5b` | 21564 | morning, close view of an apartment balcony with a thin iron railing of simple straight vertical bars, a small shallow dish of water on the floor, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
 | `kasa-1a` | 22143 | a small bus stop in soft grey evening rain, a faint tiny figure of two people standing close under one pale umbrella far away, wet street reflecting pale light, pale grey-blue, cream and soft yellow |
 | `kasa-2a` | 22252 | the pale misty inside of a bus seen from the back, soft rows of pale seat shapes almost dissolved in mist, large foggy windows with blurred warm lights outside, one thin horizontal handrail, pale grey-blue, cream and warm amber |
 | `kasa-2b` | 22251 | the pale misty inside of a bus seen from the back, soft rows of pale seat shapes almost dissolved in mist, large foggy windows with blurred warm lights outside, one thin horizontal handrail, pale grey-blue, cream and warm amber |
@@ -268,5 +268,18 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `kasa-3b` | 22343 | a quiet street corner in thin drizzle, a faint tiny figure of a few people passing each other far away, a small pale doorway, puddles, pale grey, cream and soft ochre |
 | `kasa-4a` | 22442 | a small town seen from above after rain, soft roofs and wet streets shining, the clouds opening with pale sunlight, pale grey-blue, cream and pale gold |
 | `kasa-4b` | 22441 | a small town seen from above after rain, soft roofs and wet streets shining, the clouds opening with pale sunlight, pale grey-blue, cream and pale gold |
-| `kasa-5a` | 22562 | a rainy street with soft light breaking through the clouds, a faint tiny figure of two people far away walking under one pale umbrella, long pale reflections on the wet ground, pale grey-blue, cream and pale gold |
+| `kasa-5a` | 22562 | a rainy street with soft light breaking through the clouds, a faint tiny figure of exactly two people far away seen from behind walking close together under one single large shared pale umbrella, long pale reflections on the wet ground, pale grey-blue, cream and pale gold |
 <!-- picks:end -->
+
+### ものだけが写実的に出たときの直し（Issue #97）
+
+巣とバイオリンは、主題に `nest`・`violin` と書くと、ほかの絵よりずっと写実的に出る（卵の入った巣、つやのある楽器）。主題を書きかえても変わらなかったので、置くときに `take.py` でぼかした。
+
+```
+python3 tools/take.py su-4a=14463 su-4b=14465::pale shirabe-3a=15364::pale::.62,.76,.2,8
+python3 tools/take.py sudachi-1a=9642::wash::.55,.29,.17,20 sudachi-1b=9644::wash::.5,.585,.19,20
+```
+
+- `su-4a`・`4b` は、巣を「茶色の輪のにじみ」として作りなおした（主題に `nest` を書かず、`ring-shaped blot` と書く）。鳥は、輪の下の内がわに、じかにとまる。
+- `shirabe-3a` は、バイオリンのところだけをぼかした（5つめの値）。
+- `sudachi-1a`・`1b` は、もとの候補のまま、巣をぼかし、絵ぜんたいの細い枝を少しとかして、空ににじみのむらを足した（`wash`）。
