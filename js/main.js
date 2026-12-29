@@ -203,7 +203,7 @@ function drawPerch(p, kind = 'twig') {
   const f = stage.frame, bs = f.bs, x = p.x, y = p.y;
   S.perchKind = kind;
   // 鳥と同じく、水彩のにじみをかける。細い線は自分の大きさをもとにできないので、範囲は画面の座標で決める
-  const wet = (blur) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${kind === 'hyphen' ? x - bs : f.left - 12}" y="${y - bs * 1.2}" width="${kind === 'hyphen' ? bs * 2 : f.side + 24}" height="${bs * 2.4}" color-interpolation-filters="sRGB">
+  const wet = (blur, top = y - bs * 1.2, h = bs * 2.4) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${kind === 'hyphen' ? x - bs : f.left - 12}" y="${top}" width="${kind === 'hyphen' ? bs * 2 : f.side + 24}" height="${h}" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11" result="wob"/>
 <feDisplacementMap in="SourceGraphic" in2="wob" scale="${blur * 4}" xChannelSelector="R" yChannelSelector="G" result="shape"/>
 <feGaussianBlur in="shape" stdDeviation="${blur * 0.6}" result="soft"/>
@@ -224,6 +224,11 @@ function drawPerch(p, kind = 'twig') {
     // 電線は、左のふちから右のふちまで。鳥のところで、わずかにたるむ
     const d = `M ${f.left - 4} ${y - sag * 0.4} Q ${x} ${y + sag * 1.6 + 1} ${f.left + f.side + 4} ${y - sag * 0.4}`;
     twig.innerHTML = `${wet(0.45)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)"><path class="wire" d="${d}" stroke-width="1.6" opacity=".78"/></g></g>`;
+  } else if (kind === 'thread') {
+    // 糸: コマの上のふちから、鳥の背までおりてくる（糸につるした折り鶴）。先は、鳥のからだのうしろに隠れる
+    const y0 = f.top - 4, y1 = y - bs * 0.3;
+    const d = `M ${x + bs * 0.04} ${y0} Q ${x + bs * 0.1} ${(y0 + y1) / 2} ${x} ${y1}`;
+    twig.innerHTML = `${wet(0.4, f.top - 12, y - f.top + bs)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)"><path class="wire" d="${d}" stroke-width="1.3" opacity=".7"/></g></g>`;
   } else {
     const dir = x - f.left < f.side / 2 ? 1 : -1; // 左のふちから生えるなら、右へのびる
     const edge = { x: dir > 0 ? f.left - 6 : f.left + f.side + 6, y: y + clamp(f.side * 0.035, 8, 20) };
@@ -1081,7 +1086,17 @@ async function showWelcome() {
 
 // ---------- はじまり ----------
 // ?debug をつけて開くと、コンソールから中身をのぞける（window.toriga）
-if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage, bird, drawPerch, shadeBird };
+if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage, bird, drawPerch, shadeBird, fitLines };
+/** 確かめるとき用: その場面の文をぜんぶ並べて、字の大きさ（c1 / c2）と、かくれた行の数を返す */
+function fitLines(lines) {
+  caption.innerHTML = '';
+  capLines = lines;
+  sizeCaption();
+  for (const t of lines) { const p = document.createElement('p'); p.className = 'in'; setPhrases(p, t); caption.append(p); balance(p); }
+  caption.classList.add('on');
+  fitCaption();
+  return { size: ['c2', 'c1'].find((c) => caption.classList.contains(c)) || '', gone: caption.querySelectorAll('.gone').length };
+}
 
 // カードの説明文も、ことばのまとまりで折り返すようにする
 for (const el of document.querySelectorAll('.card .lead, .card .fine, .card .moves span')) phraseify(el);
