@@ -54,8 +54,9 @@ const LOGO_RATIO = 108 / 340; // 題字の縦横の比
  * 返すもの（どれも画面の px）:
  *   left, top, side … コマ / bs … 鳥の大きさ / text … 語りの段 / strip … 通ってきたコマのならび
  *   hint … ヒントの行 / title … 題字（タイトルのときだけ）
+ * drop: タイトルのコマを、このぶん下げる（縦長の画面で、ヒントの下に「つづきから」を置くとき）
  */
-export function frameFor(W, H, mode = 'game', u = 1) {
+export function frameFor(W, H, mode = 'game', u = 1, drop = 0) {
   const spread = W > H * 1.2;
   const low = H < LOW_H;
   let step = H < 600 || W < 360 ? 24 : 28; // 通ってきたコマの一辺
@@ -89,7 +90,7 @@ export function frameFor(W, H, mode = 'game', u = 1) {
       const logoW = Math.round(Math.min(300, W - 80));
       const ly = Math.round(clamp(54 + (H - 640) * 0.275, 52, 110));
       f.title = { left: 0, width: W, top: ly, logoW };
-      top = ly + Math.round(logoW * LOGO_RATIO) + Math.round(128 * u); // 題字・ひとこと・ヒント2行のぶん
+      top = ly + Math.round(logoW * LOGO_RATIO) + Math.round(128 * u) + drop; // 題字・ひとこと・ヒント2行のぶん
     }
     // 下に、語り5行とヒントのぶん（250px）をのこす。高さの小さい画面では、行間をつめて6行ぶん
     const room = tight ? 82 + step + Math.ceil((W < 360 ? 15 : 16) * u * 1.75 * 6) + 4 : Math.round(250 * u);
@@ -113,6 +114,7 @@ export class Stage {
     this.layers = [...root.querySelectorAll('.layer')].map((el) => ({ el, img: el.querySelector('.plate'), fx: el.querySelector('.fx'), view: null }));
     this.cur = -1;
     this.mode = 'title';
+    this.titleRoom = 0;
     this.frame = null;
     this.fit();
   }
@@ -126,7 +128,7 @@ export class Stage {
     const { W, H } = this.size;
     // u: ブラウザの文字サイズの設定（ふつうは 1。style.css で 1.25 までにしてある）
     const u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
-    const f = this.frame = frameFor(W, H, mode, u);
+    const f = this.frame = frameFor(W, H, mode, u, this.titleRoom);
     const st = document.documentElement.style;
     st.setProperty('--k', f.k.toFixed(3));
     document.body.classList.toggle('big', f.k > 1.02);

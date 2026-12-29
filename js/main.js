@@ -38,8 +38,8 @@ const brain = new Brain();
 // birdHere: いまの場面で、鳥がとまっているか
 // guest: もう一羽（若い鳥・すずめ）がとまっているとき、枝からのずれ { dx（鳥の大きさ何個ぶん）, dy }
 // intro: 説明のページのあいだ（鳥は、空のコマのまんなかの枝にいる）
-// thumbs: 通ってきたコマの小さな絵 / retired: 小さな絵にして送りだした場面の番号
-const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false, intro: false, thumbs: [], retired: -1 };
+// thumbs: 通ってきたコマの小さな絵 / retired: 小さな絵にして送りだした場面の番号 / keepOld: 前の物語の続きが、まだ書いてある
+const S = { phase: 'busy', rail: null, beatIdx: -1, history: [], recentPlates: [], perch: { x: 0, y: 0 }, subject: { x: 0, y: 0 }, perchKind: 'twig', heading: 1, hinted: false, epoch: 0, birdHere: false, intro: false, thumbs: [], retired: -1, keepOld: false };
 const firstFlight = () => store.get('toriga.count', 0) === 0; // まだ、ひとつも物語を見おえていない
 
 // マウスで遊んでいるか（指でさわる画面か）。飛ばし方の言い方を変える。使った道具に合わせて、あとからも切りかえる
@@ -85,9 +85,11 @@ const nextTap = () => new Promise((resolve) => { tapWaiter = resolve; });
 let movesHintOn = false; // いま出ているのが、3つの操作のヒントか（画面の向きが変わったら、長さをえらびなおす）
 function setHint(text, asTitle = false, guide = false, moves = false) {
   movesHintOn = moves && !!text;
+  // 消すときは、いまの場所のまま、うすくする（置き場所は、つぎに出すときに切りかえる）
+  if (!text) { hint.classList.remove('on'); return; }
   hint.classList.toggle('title', asTitle);
   hint.classList.toggle('guide', guide);
-  if (!text) { hint.classList.remove('on'); return; }
+  hint.classList.remove('snug');
   setPhrases(hint, text);
   hint.classList.add('on');
   balance(hint);
@@ -416,6 +418,7 @@ async function showTitle({ arrive = false } = {}) {
   fledgling.show(false); S.guest = null;
   twig.classList.add('off');
   if (arrive) bird.show(false);
+  stage.titleRoom = readGoing() ? TITLE_ROOM : 0;
   setMode('title');
   // タイトルのコマは、夜明けの空。鳥が飛びたつと、このコマが最初の場面に変わる
   await stage.show({ plate: dawnPlate(), tint: 'none', html: titleFx() });
@@ -507,15 +510,19 @@ function showResume(going, tries) {
   resumeBtn.setAttribute('aria-label', `つづきから（${going.rail.beats.length}つの場面の、${going.idx + 1}つめ）`);
   resumeBtn.hidden = false;
   demo(false);
-  const f = stage.frame, limit = f.spread ? f.H - 4 : f.top - 2, h = resumeBtn.offsetHeight;
+  const f = stage.frame, limit = f.spread ? f.H - 4 : f.top - 16, h = resumeBtn.offsetHeight;
   const top = parseFloat(document.documentElement.style.getPropertyValue('--hint-y')) || 0;
   const place = (y) => { resumeBtn.style.top = `${Math.round(y)}px`; };
-  for (const text of tries) {
-    setHint(text, true);
-    const lines = new Set([...hint.querySelectorAll('.nb')].map((n) => Math.round(n.getBoundingClientRect().top))).size;
-    // 縦長の画面では、コマの枠にふれないよう、ヒントの行の下の空きに少し重ねる
-    const y = hint.getBoundingClientRect().bottom - (f.spread ? 0 : 8);
-    if (lines === text.split('\n').length && y + h <= limit) { place(y); return; }
+  // 1行に入らないときは、字の間をつめる。それでも入らなければ、2行にする
+  for (const text of [...tries, 'はばたかせると、\nあたらしい物語へ']) {
+    for (const snug of [false, true]) {
+      setHint(text, true);
+      if (snug) { hint.classList.add('snug'); balance(hint); }
+      const lines = new Set([...hint.querySelectorAll('.nb')].map((n) => Math.round(n.getBoundingClientRect().top))).size;
+      // 縦長の画面では、ヒントとひとつの文に読めないよう、少しはなす（そのぶん、コマは下げてある: TITLE_ROOM）
+      const y = hint.getBoundingClientRect().bottom + (f.spread ? 0 : 5);
+      if (lines === text.split('\n').length && y + h <= limit) { place(y); return; }
+    }
   }
   setHint('');
   place(Math.min(top, limit - h));
@@ -645,10 +652,12 @@ function makeCtx(idx, action) {
 // 開きなおしたら、タイトルの「つづきから」で、同じ場面を、同じ絵・同じ語りで、はじめから見せる。
 // 練習のお話は書かない。結末まで行ったら消す。
 const GOING = 'toriga.going', GOING_V = 1;
+const TITLE_ROOM = 28; // 「つづきから」のあるタイトルで、コマを下げる幅
 
 /** 場面に入ったところで書く。before: 場面に入る前の、鳥のようす */
 function saveGoing(idx, scene, action, before) {
-  if (S.rail.prologue) return;
+  // 前の物語の続きは、新しい物語の2つめの場面に入るまで、とっておく（うっかりはばたかせても、もどれるように）
+  if (S.rail.prologue || (idx === 0 && S.keepOld)) return;
   const { note, ...kept } = scene; // お知らせ（AIが止まった、など）は、そのときだけのもの
   store.set(GOING, {
     v: GOING_V, rail: S.rail.id, idx, action, scene: kept, heading: S.heading, ...before,
@@ -681,6 +690,7 @@ async function resumeStory() {
   demo(false);
   // ここまでの道のりを、もとにもどす
   resetSteps(g.rail.beats.length);
+  S.keepOld = false;
   S.rail = g.rail; S.beatIdx = g.idx - 1; S.retired = g.idx - 1;
   S.history = [...g.history]; S.recentPlates = [...g.plates]; S.thumbs = [...g.thumbs];
   S.thumbs.forEach((t, i) => { if (t) { paintThumb(steps.children[i].firstElementChild, t); steps.children[i].classList.add('done'); } });
@@ -693,6 +703,7 @@ async function resumeStory() {
 
 // ---------- 行動 → 次の場面 ----------
 async function startRail(sig) {
+  S.keepOld = !!readGoing();
   resumeBtn.hidden = true;
   if (brain.status.state === 'loading') showToast('AIはまだ準備中です。この物語は、用意された語りではじめます。');
   const recent = store.get('toriga.recent', []);
@@ -842,6 +853,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   }
 
   if (scene.note) showToast(scene.note);
+  else if (idx === 0 && S.keepOld && !S.rail.prologue) showToast('いまなら、開きなおすと、前の物語の続きにもどれます。', 7000);
   veil.classList.remove('slow');
 
   // つぎの場面の下絵を、先に読みこんでおく
@@ -1272,6 +1284,7 @@ async function boot() {
     ai = await showWelcome();
   }
   // 題字と鳥と、夜明けの空のコマを出す
+  if (readGoing()) { stage.titleRoom = TITLE_ROOM; stage.fit(); }
   await stage.show({ plate: dawn, tint: 'none', html: titleFx() });
   placeTitleBird();
   document.body.classList.remove('boot', 'asking'); // 置き場所が決まるまで、題字も枠も見せない
