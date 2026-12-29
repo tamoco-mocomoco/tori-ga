@@ -465,14 +465,19 @@ function titleHint(nudge) {
   for (const prog of progs) {
     for (const how of hows) {
       if (!loading) tries.push(`鳥を、はばたかせてください\n${how}`);
-      else tries.push(...(said ? [] : [`AIを準備しています${prog}\n待たずに遊べます。${how}`]), `AIを準備しています${prog}\n${how}`);
+      // 「待たずに遊べます。」と飛ばし方が1行に入らないときは、そこで行を分ける（「はなす」だけが下に落ちないように）
+      else tries.push(...(said ? [] : [`AIを準備しています${prog}\n待たずに遊べます。${how}`, `AIを準備しています${prog}\n待たずに遊べます。\n${how}`]), `AIを準備しています${prog}\n${how}`);
     }
   }
+  const taught = tries.length; // ここまでが、飛ばし方のことばが入った言い方
   // 飛ばし方のことばが入らないほど小さい画面では、ことばをやめる（手の見本が教える）
   for (const prog of progs) tries.push(loading ? `AIを準備しています${prog}\n待たずに、飛ばしても遊べます` : '鳥を、はばたかせてください');
   // 題字の下におさまる、いちばんていねいな言い方をえらぶ（縦長ではコマの上まで、見開きでは画面の下まで）
   const f = stage.frame, limit = f.spread ? f.H - 8 : f.top - 2;
-  for (const text of tries) { setHint(text, true); if (hint.getBoundingClientRect().bottom <= limit) break; }
+  const fits = (text) => { setHint(text, true); return hint.getBoundingClientRect().bottom <= limit; };
+  // 書いたとおりの行で入る（とちゅうで折れない）言い方を、先にさがす。進みぐあいの（ ）のとちゅうで折れるなら、MB の数字をはぶく
+  const whole = (text) => new Set([...hint.querySelectorAll('.nb')].map((n) => Math.round(n.getBoundingClientRect().top))).size === text.split('\n').length;
+  if (!tries.slice(0, taught).some((text) => fits(text) && whole(text))) tries.some(fits);
   demo(firstFlight() && !overlayOpen());
 }
 
@@ -1162,13 +1167,21 @@ setPointerKind(mouse);
 
 async function boot() {
   const saved = store.get('toriga.model', null);
-  // まず、題字と鳥と、夜明けの空のコマを出す
-  await stage.show({ plate: dawnPlate(), tint: 'none', html: titleFx() });
+  // はじめての人には、まず、紙の上にじかに「はじめに」を出して、AIを使うかをたずねる。
+  // 題字と空の絵は、えらんだあとで出す（題字が書かれているさいちゅうにカードがかぶさると、字と字が重なって読みにくい）
+  let ai = false;
+  const dawn = dawnPlate();
+  if (saved === null) {
+    document.body.classList.replace('boot', 'asking');
+    preload(dawn.id); // カードを読んでいるあいだに、空の絵を取りよせておく
+    ai = await showWelcome();
+  }
+  // 題字と鳥と、夜明けの空のコマを出す
+  await stage.show({ plate: dawn, tint: 'none', html: titleFx() });
   placeTitleBird();
-  document.body.classList.remove('boot'); // 置き場所が決まるまで、題字も枠も見せない
+  document.body.classList.remove('boot', 'asking'); // 置き場所が決まるまで、題字も枠も見せない
   drawTitle();
-  // はじめての人には、題字が書かれ、鳥がとまるのを見せてから、AIを使うかをたずねる
-  if (saved === null) { await wait(1700); runIntro(await showWelcome()); return; }
+  if (saved === null) { runIntro(ai); return; }
   if (saved !== 'seed') brain.load(saved); // 保存ずみのモデルを、うしろで読みこむ
   if (store.get('toriga.intro', false)) showTitle();
   else runIntro(saved !== 'seed');

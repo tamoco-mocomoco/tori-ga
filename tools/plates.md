@@ -207,7 +207,7 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `haguruma-3a` | 2342 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
 | `haguruma-3b` | 2344 | a pale factory wall and one pipe in grey-violet mist, murky water falling from the pipe into a river, faint distant chimneys, pale grey, dull violet and ochre |
 | `shirabe-2a` | 15242 | a dim misty basement room, a small high window with a soft shaft of pale light, the faint long shape of a violin case in the corner, pale brown, grey and cream |
-| `shirabe-3a` | 15364 | a dim misty basement room, a small high window, a soft shaft of pale light falling on a vague blurred pale brown violin shape lying on a low stand, the violin is only a soft smudge with bleeding edges, dust floating, pale brown, grey and cream |
+| `shirabe-3a` | 15393 | a dim misty basement room, a small high window, a soft shaft of pale light falling on a low wooden stand covered with a pale cloth, dust floating in the light, pale brown, grey and cream |
 | `watari-2a` | 13242 | a low table by a pale window, a few open notebooks and a small cup on it, a snowy garden outside, pale cream and grey |
 | `watari-2b` | 13241 | a low table by a pale window, a few open notebooks and a small cup on it, a snowy garden outside, pale cream and grey |
 | `kodama-2a` | 9241 | a quiet room at night seen from a distance, the soft pale yellow glow of a small lamp on a desk, a small cup, a pale window, pale indigo, cream and soft yellow |
@@ -227,8 +227,8 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `hyo-4a` | 12443 | a wide empty hall at night under soft warm lamps, two long pale tables with small piles of white paper, a faint tiny figure of a few people far away, pale grey-blue and warm amber |
 | `hyo-4b` | 12444 | a wide empty hall at night under soft warm lamps, two long pale tables with small piles of white paper, a faint tiny figure of a few people far away, pale grey-blue and warm amber |
 | `kodama-4a` | 9442 | a quiet room at night, the soft pale yellow glow of a small lamp on a desk, a faint tiny figure of a person far away bending over the desk, pale indigo, cream and soft yellow |
-| `sudachi-1a` | 9642 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
-| `sudachi-1b` | 9644 | a small empty bird nest of twigs on a high bare tree branch at dawn, soft pink and gold sky behind, muted cream, soft pink and pale gold |
+| `sudachi-1a` | 9711 | a pink and gold dawn sky with soft watercolor blooms and paper grain, one thick soft brown branch stroke rising from the lower left and forking, a small soft pale brown ring-shaped blot resting on the fork of the branch, muted cream, soft pink and pale gold |
+| `sudachi-1b` | 9711 | a pink and gold dawn sky with soft watercolor blooms and paper grain, one thick soft brown branch stroke rising from the lower left and forking, a small soft pale brown ring-shaped blot resting on the fork of the branch, muted cream, soft pink and pale gold |
 | `su-4a` | 14463 | a vague pale brown ring-shaped blot like an empty nest, a loose soft wash with a paler empty middle, resting on one soft brown branch stroke, a few faint ink blue dabs in the wash, pale cream, soft brown and ink blue |
 | `su-4b` | 14465 | a vague pale brown ring-shaped blot like an empty nest, a loose soft wash with a paler empty middle, resting on one soft brown branch stroke, a few faint ink blue dabs in the wash, pale cream, soft brown and ink blue |
 | `orizuru-1a` | 19141 | a low desk by a pale window, one small square sheet of pale paper on the desk, soft evening light, pale blue-grey, cream and a touch of soft pink |
@@ -273,13 +273,16 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 
 ### ものだけが写実的に出たときの直し（Issue #97）
 
-巣とバイオリンは、主題に `nest`・`violin` と書くと、ほかの絵よりずっと写実的に出る（卵の入った巣、つやのある楽器）。主題を書きかえても変わらなかったので、置くときに `take.py` でぼかした。
+巣とバイオリンは、主題に `nest`・`violin` と書くと、ほかの絵よりずっと写実的に出る（卵の入った巣、つやのある楽器）。
+置くときにぼかすやりかた（`take.py` の5つめの値や `wash`）も試したが、「ピントの合っていない写真」「あとからぼかした絵」に見えた。水彩のにじみには「絵の具のたまった、かたいふち」がまじるので、ぼかしでは代わりにならない。
+けっきょく、**ものの名前を書かず、色と形のにじみとして作る**ことにした。
 
 ```
-python3 tools/take.py su-4a=14463 su-4b=14465::pale shirabe-3a=15364::pale::.62,.76,.2,8
-python3 tools/take.py sudachi-1a=9642::wash::.55,.29,.17,20 sudachi-1b=9644::wash::.5,.585,.19,20
+python3 tools/take.py su-4a=14463 su-4b=14465::pale
+python3 tools/take.py sudachi-1a=9711:.22,.17,.94,.89 sudachi-1b=9711:.04,.04,.98,.98
+python3 tools/take.py shirabe-3a=15393
 ```
 
-- `su-4a`・`4b` は、巣を「茶色の輪のにじみ」として作りなおした（主題に `nest` を書かず、`ring-shaped blot` と書く）。鳥は、輪の下の内がわに、じかにとまる。
-- `shirabe-3a` は、バイオリンのところだけをぼかした（5つめの値）。
-- `sudachi-1a`・`1b` は、もとの候補のまま、巣をぼかし、絵ぜんたいの細い枝を少しとかして、空ににじみのむらを足した（`wash`）。
+- `su-4a`・`4b` は、巣を「茶色の輪のにじみ」として作った（`ring-shaped blot`）。鳥は、輪の下の内がわに、じかにとまる。
+- `sudachi-1a`・`1b` は、「枝の先の、茶色のにじみ」。主題だけでは枝も巣も出なかったので、`su-4a` のもとの絵を手本にわたした（`regen.py` の6つめの値。強さ 0.22。0.45 では、手本と同じ大きな輪だけの絵になる）。2枚は同じ絵で、寄りかたがちがう。鳥は、にじみの上にじかにとまる。
+- `shirabe-3a` は、楽器を描かない絵にした（窓からの光が床におちる部屋）。バイオリンは語りにまかせる。`gourd-shaped blot` と書くと、ひょうたんやかぼちゃが出る。

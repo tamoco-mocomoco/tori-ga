@@ -78,7 +78,12 @@ a { color: inherit; }
 .bird .bird-body { transform-origin: 36px 52px; }
 
 /* ---------- いちばん上 ---------- */
-.top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: flex-end; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0; }
+.top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: flex-end; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0; pointer-events: none; }
+.top .chip { pointer-events: auto; }
+/* 右上の「あそぶ」は、画面にとめておいて、大きい「あそぶ」が見えないあいだだけ出す。下の絵や字に重なっても読めるように、紙の色をうすく敷く */
+.chip-auto .top { position: fixed; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
+.chip-auto .top.show { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+.chip-auto .top .chip { padding: 0 12px; color: var(--ink); border-radius: 22px; background: rgba(244, 240, 232, .9); box-shadow: 0 0 10px 6px rgba(244, 240, 232, .9); }
 .hero {
   min-height: 100vh; min-height: 100svh;
   display: grid; align-items: center; justify-content: center;
@@ -106,18 +111,34 @@ a { color: inherit; }
   .hero .lead { margin-top: clamp(12px, 2.4svh, 20px); font-size: 1rem; line-height: 2.1; }
   .hero .go { margin-top: clamp(8px, 1.8svh, 16px); }
 }
+/* 幅のせまいスマホ: 「その先の物語は、飛ばすたびにちがう。」を1行に */
+@media (max-width: 374px) {
+  .hero .lead { font-size: .9375rem; letter-spacing: .04em; }
+}
 @media (max-width: 350px) {
   .hero { gap: 16px; padding-top: 48px; }
   .hero .lead { font-size: .875rem; letter-spacing: .02em; }
 }
+/* たての画面で、見えている高さが低いとき（スマホのアドレスバーのぶん）: コマを小さくして、「あそぶ」を下線まで入れる。小さい文と矢印は出さない */
+@media (max-height: 700px) and (max-aspect-ratio: 1 / 1) {
+  .hero { padding-bottom: 32px; }
+  .hero .fine, .more { display: none; }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 1 / 1) {
+  .hero { gap: clamp(16px, 2.8svh, 18px); padding: 38px 24px 24px; }
+  .hero .panel { width: min(100% - 16px, 34svh, 420px); }
+  .hero h1 img { width: min(60vw, 260px, 30svh); }
+  .tag { margin-top: 8px; }
+}
 /* 横向きのスマホなど、低い画面 */
 @media (max-height: 460px) and (min-aspect-ratio: 1 / 1) {
-  .top { display: none; }
+  html:not(.chip-auto) .top { display: none; }
   .hero { grid-template-columns: auto minmax(0, 24em); gap: 32px; padding: 28px 24px; text-align: left; justify-items: stretch; }
   .hero .panel { width: min(40vw, 100svh - 72px); min-width: 0; }
   .hero h1 img { width: min(100%, 220px); margin: 0 0 0 -6px; }
   .tag { margin-top: 8px; font-size: .8125rem; text-indent: 0; }
   .hero .lead { margin-top: 10px; font-size: .875rem; line-height: 1.85; letter-spacing: .06em; }
+  @media (max-width: 600px) { .hero .lead { letter-spacing: .02em; } }
   .hero .go { margin-top: 4px; }
   .hero .fine, .more { display: none; }
 }
@@ -166,17 +187,18 @@ section.part { padding: clamp(72px, 11vw, 148px) 0 0; }
 
 /* 3つの動かしかた */
 .moves { list-style: none; margin: clamp(36px, 5vw, 60px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px clamp(24px, 4vw, 56px); }
-.moves li { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 4px 18px; align-items: start; }
-.moves svg { grid-row: span 2; width: 64px; height: 80px; overflow: visible; }
+/* 絵は、ゲームの見本と同じ: 鳥にふれた、えんぴつの手 */
+.moves li { display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 4px 16px; align-items: start; }
+.moves svg { grid-row: span 2; width: 76px; height: 100px; overflow: visible; }
 .moves .hand { fill: rgba(251, 248, 242, .5); stroke: rgba(74, 67, 64, .7); stroke-width: 1.4px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .moves .way { fill: none; stroke: rgba(74, 67, 64, .55); stroke-width: 1.4px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .moves .way.dots { stroke-dasharray: .1 4.2; stroke-width: 2px; }
-.moves .wash { fill: var(--bird); opacity: .26; }
-.moves .ring { fill: none; stroke: var(--bird); stroke-width: 1.2px; opacity: .55; vector-effect: non-scaling-stroke; }
-.moves b { display: block; font-weight: 600; font-size: 1.0625rem; letter-spacing: .18em; padding-top: 6px; }
-.moves span { display: block; font-size: .9375rem; line-height: 1.95; color: var(--ink-soft); }
+.moves .wash { fill: var(--bird); opacity: .2; }
+.moves .ring { fill: none; stroke: var(--ink); stroke-width: 1px; opacity: .4; vector-effect: non-scaling-stroke; }
+.moves b { display: block; font-weight: 600; font-size: 1.0625rem; letter-spacing: .18em; padding-top: 22px; }
+.moves li > span { display: block; font-size: .9375rem; line-height: 1.95; color: var(--ink-soft); }
 .keys { margin-top: 30px; }
-@media (max-width: 860px) {
+@media (max-width: 1080px) {
   .moves { grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 30em; }
 }
 
@@ -186,6 +208,7 @@ section.part { padding: clamp(72px, 11vw, 148px) 0 0; }
 .strip .did { display: inline-block; margin: 26px 0 8px; padding: 0 2px 7px; font-size: .8125rem; letter-spacing: .26em; line-height: 1.6; color: var(--bird); background: var(--line-bird) center bottom / 100% 5px no-repeat; }
 .strip .did i { font-style: normal; color: var(--ink-soft); letter-spacing: .1em; margin-right: .9em; }
 .strip p { margin: 0; font-size: .9375rem; line-height: 2.05; }
+@media (max-width: 350px) { .strip p { font-size: .875rem; } }
 .after { margin: clamp(40px, 5vw, 60px) 0 0; max-width: 33em; }
 @media (max-width: 860px) {
   .strip { grid-template-columns: minmax(0, 1fr); gap: 52px; }
@@ -217,7 +240,8 @@ section.part { padding: clamp(72px, 11vw, 148px) 0 0; }
 .last img { display: block; width: min(60vw, 15.625rem); height: auto; margin: 0 auto; }
 .last .tag { margin-top: 18px; text-indent: .3em; }
 .last .go { margin: 30px 0 0; }
-footer { padding: 26px 0 max(34px, env(safe-area-inset-bottom)); text-align: center; background: var(--line-ink) center top / min(100% - 48px, 67.5rem) 5px no-repeat; }
+/* 上の線は、短く（長く引きのばすと、手で引いた線のゆれが消えて、定規の線に見える） */
+footer { padding: 30px 0 max(34px, env(safe-area-inset-bottom)); text-align: center; background: var(--line-ink) center top / 96px 5px no-repeat; }
 footer p { margin: 0; font-size: .8125rem; line-height: 2; color: var(--ink-soft); letter-spacing: .06em; }
 footer p + p { margin-top: 4px; }
 

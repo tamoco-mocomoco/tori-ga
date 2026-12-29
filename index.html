@@ -27,12 +27,14 @@
       if (/[?&](rail|debug|touch)\b/.test(location.search)) { location.replace('play.html' + location.search + location.hash); return; }
       // 見えてきたところから現す（動きをへらす設定のとき・古いブラウザでは、はじめから出しておく）
       if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js');
+      // 右上の「あそぶ」は、大きい「あそぶ」が画面にないときだけ出す（スクリプトが動かないときは、いちばん上に置いたまま）
+      if ('IntersectionObserver' in window) document.documentElement.classList.add('chip-auto');
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="teaser.css?v=1">
+  <link rel="stylesheet" href="teaser.css?v=2">
 </head>
 <body>
   <!-- 鳥・枝・えんぴつの線に使う、にじみ（ゲームと同じ） -->
@@ -152,7 +154,7 @@
             <span class="bird" style="--px:62;--py:40"><svg viewBox="0 0 80 64" aria-hidden="true"><use href="#bird-sit"/></svg></span>
           </figure>
           <div><p class="did"><i>3</i>とどまる</p>
-          <p>雨の日も、鳥は枝にいた。<br>子どもは、くもったガラスに指で鳥をかいた。<br>検査のあとも、まっすぐ窓ぎわの椅子へ戻ってきた。</p></div>
+          <p>雨の日も、鳥は枝にいた。<br>子どもは、ガラスに指で鳥をかいた。<br>検査のあとも、窓ぎわへ戻ってきた。</p></div>
         </li>
       </ol>
       <p class="after reveal">この先は、あなたの鳥しだい。飛ぶか、鳴くか、とどまるかで、つぎの場面の語りが変わります。</p>
@@ -166,9 +168,9 @@
         <h2><span class="nb">鳥にできるのは、</span><span class="nb">3つだけ。</span></h2>
       </div>
       <ul class="moves">
-        <li class="reveal"><svg viewBox="0 0 64 84" aria-hidden="true"><circle class="wash" cx="27.5" cy="34" r="10"/><path class="way dots" d="M27.5 25V9"/><path class="way" d="M22.5 10.5L27.5 5l5 5.5"/><path class="hand" filter="url(#pencil-hand)" transform="translate(12 30) scale(.86)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>はばたかせる</b><span>鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。</span></li>
-        <li class="reveal"><svg viewBox="0 0 64 84" aria-hidden="true"><circle class="wash" cx="27.5" cy="34" r="10"/><path class="way" d="M38.5 24.5l5-5.5M41.5 31.5h7.5M33.5 19.5l2-7"/><path class="hand" filter="url(#pencil-hand)" transform="translate(12 30) scale(.86)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>鳴く</b><span>鳥を、タップする。鳥は、短く鳴く。</span></li>
-        <li class="reveal"><svg viewBox="0 0 64 84" aria-hidden="true"><circle class="wash" cx="27.5" cy="34" r="10"/><circle class="ring" cx="27.5" cy="34" r="17"/><path class="hand" filter="url(#pencil-hand)" transform="translate(12 30) scale(.86)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>とどまる</b><span>鳥を、長く押す。朱のにじみがひろがりきると、鳥はそこにとどまる。</span></li>
+        <li class="reveal"><svg viewBox="0 0 76 100" aria-hidden="true"><path class="way dots" d="M30 27V9"/><path class="way" d="M25 10.5L30 5l5 5.5"/><use href="#bird-sit" transform="translate(14.9 29.7) scale(.42)"/><path class="hand" filter="url(#pencil-hand)" transform="translate(30 44) rotate(-18) scale(.86) translate(-18 -5)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>はばたかせる</b><span>鳥にふれて、飛ばしたいほうへ指をすべらせて、はなす。鳥は、はばたいて飛ぶ。</span></li>
+        <li class="reveal"><svg viewBox="0 0 76 100" aria-hidden="true"><path class="way" d="M46 33.5l4.5-5M48 39h7M46 44.5l4.5 4"/><use href="#bird-sit" transform="translate(14.9 29.7) scale(.42)"/><path class="hand" filter="url(#pencil-hand)" transform="translate(30 44) rotate(-18) scale(.86) translate(-18 -5)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>鳴く</b><span>鳥を、タップする。鳥は、短く鳴く。</span></li>
+        <li class="reveal"><svg viewBox="0 0 76 100" aria-hidden="true"><circle class="wash" cx="30" cy="43" r="17"/><circle class="ring" cx="30" cy="43" r="22" filter="url(#pencil-hand)"/><use href="#bird-sit" transform="translate(14.9 29.7) scale(.42)"/><path class="hand" filter="url(#pencil-hand)" transform="translate(30 44) rotate(-18) scale(.86) translate(-18 -5)" d="M15 61C14 55 8.5 51 5.5 45.5C3.5 41.5 8 38 11 41.5L13.6 44.5V9.6a4.5 4.5 0 0 1 9 0V27.5C25.5 24.5 31 25 32 29.5C35 26.5 41 28 41 33.5V44C41 51.5 37.5 55.5 35.5 61"/></svg><b>とどまる</b><span>鳥を、長く押す。朱のにじみがひろがりきると、鳥はそこにとどまる。</span></li>
       </ul>
       <p class="fine keys reveal">キーボードでも遊べます。矢印キーで飛ぶ、Enter で鳴く、S でとどまる。</p>
     </div>
@@ -239,6 +241,7 @@
     <p><a class="text-link" href="https://github.com/tamoco-mocomoco/tori-ga">ソースコード（GitHub）</a></p>
   </footer>
 
-  <script src="js/teaser.js?v=1" defer onerror="document.documentElement.classList.remove('js')"></script>
+  <script nomodule>document.documentElement.classList.remove('js', 'chip-auto');</script>
+  <script type="module" src="js/teaser.js?v=2" onerror="document.documentElement.classList.remove('js', 'chip-auto')"></script>
 </body>
 </html>
