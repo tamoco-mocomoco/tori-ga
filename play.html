@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>tori-ga — 鳥は、何も知らない。</title>
+  <title>tori-ga</title>
   <meta name="description" content="鳥を、そっとはばたかせる。その先の物語は、飛ばすたびにちがう。鳥がいたことが、だれかの何かを動かしていく小さなゲーム。">
   <meta name="theme-color" content="#F4F0E8">
   <meta name="color-scheme" content="light">
@@ -23,8 +23,10 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=35">
+  <!-- 字の指定は、届くのを待たずに描きはじめる（回線がおそいと、ここで何秒も白いままになる）。届くまでは、手もとの明朝で読める -->
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 <body class="boot">
   <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
@@ -203,6 +205,6 @@
     })();
   </script>
   <script nomodule>window.__bootNote('old');</script>
-  <script type="module" src="js/main.js?v=35" onerror="__bootNote('fail')"></script>
+  <script type="module" src="js/main.js?v=36" onerror="__bootNote('fail')"></script>
 </body>
 </html>

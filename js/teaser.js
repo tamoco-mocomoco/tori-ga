@@ -2,14 +2,16 @@
 import { phraseify, balance } from './phrase.js';
 
 const root = document.documentElement;
+clearTimeout(window.__teaserWait); // 動きだした（おくれたときは、もう、ぜんぶ見せてある）
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 短い文は、ゲームの語りと同じように、ことばのまとまりで折る（行の長さも、そろえる）
-const texts = [...document.querySelectorAll('.strip li p:not(.did), .moves li > span, .part .body p, .after, .fine, footer p')];
+const texts = [...document.querySelectorAll('.strip li p:not(.did), .moves li > span, .part .body p, .after, .fine')];
 texts.forEach(phraseify);
 const even = () => texts.forEach(balance);
 even();
 document.fonts?.ready.then(even);
+document.fonts?.addEventListener?.('loadingdone', even); // 字は、あとから届く
 let again = 0;
 addEventListener('resize', () => { clearTimeout(again); again = setTimeout(even, 150); });
 

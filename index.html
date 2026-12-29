@@ -29,12 +29,16 @@
       if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js');
       // 右上の「あそぶ」は、大きい「あそぶ」が画面にないときだけ出す（スクリプトが動かないときは、いちばん上に置いたまま）
       if ('IntersectionObserver' in window) document.documentElement.classList.add('chip-auto');
+      // スクリプト（js/teaser.js）が 2.5 秒たっても動きださなければ、かくすのをやめて、ぜんぶ見せる
+      window.__teaserWait = setTimeout(function () { document.documentElement.classList.remove('js', 'chip-auto'); }, 2500);
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="teaser.css?v=2">
+  <!-- 字の指定は、届くのを待たずに描きはじめる（回線がおそいと、ここで何秒も白いままになる）。届くまでは、手もとの明朝で読める -->
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="teaser.css?v=3">
 </head>
 <body>
   <!-- 鳥・枝・えんぴつの線に使う、にじみ（ゲームと同じ） -->
@@ -242,6 +246,6 @@
   </footer>
 
   <script nomodule>document.documentElement.classList.remove('js', 'chip-auto');</script>
-  <script type="module" src="js/teaser.js?v=2" onerror="document.documentElement.classList.remove('js', 'chip-auto')"></script>
+  <script type="module" src="js/teaser.js?v=3" onerror="document.documentElement.classList.remove('js', 'chip-auto')"></script>
 </body>
 </html>

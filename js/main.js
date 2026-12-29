@@ -49,6 +49,11 @@ const flyHow = () => (mouse ? '鳥を押したまま、上へ動かして、は�
 const weakHow = () => (mouse ? '押したまま、もう少し長く動かす' : 'もう少し長く、指をすべらせる');
 const eitherHow = () => (mouse ? 'もう少し長く動かすか、動かさずに押しつづける' : 'もう少し長くすべらせるか、動かさずに押しつづける');
 const hintOf = (b) => (b.hint === TOUCH_HOW ? flyHow() : b.hint);
+/** 練習の説明を出す。語りと重なって、説明のほうが消えるほど小さい画面では、短い言い方にする */
+function guideHint(b, text = hintOf(b)) {
+  setHint(text, false, true);
+  if (hint.classList.contains('yield') && b.hintShort && text === hintOf(b)) setHint(b.hintShort, false, true);
+}
 function setPointerKind(m) {
   mouse = m;
   document.body.classList.toggle('mouse', m);
@@ -134,6 +139,8 @@ function rebalance() {
 }
 addEventListener('resize', rebalance);
 document.fonts?.ready.then(rebalance);
+// 字（ウェブフォント）は、描きはじめたあとから届く。届いたら、行の長さをそろえなおす
+document.fonts?.addEventListener?.('loadingdone', () => { rebalance(); if (S.phase === 'title') titleHint(); });
 
 let toastTimer = 0;
 function showToast(text, ms = 4600) {
@@ -773,7 +780,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
 
   if (S.rail.prologue) {
     S.phase = 'ready';
-    setHint(hintOf(b), false, true);
+    guideHint(b);
     if (idx === S.rail.beats.length - 1) demo(true);
   } else if (b.final) {
     // 終わりの語りは、読む時間をとる（つづけてふれても、すぐには結末へ行かない）
@@ -941,7 +948,7 @@ const api = {
     if (r.kind === 'sing') {
       const phase = S.phase;
       bird.setPose('sing'); chirp();
-      setTimeout(() => { if (S.phase === phase) { bird.setPose('perch'); if (title) titleHint(); else { setHint(hintOf(beat()), false, true); demo(true); } } }, 900);
+      setTimeout(() => { if (S.phase === phase) { bird.setPose('perch'); if (title) titleHint(); else { guideHint(beat()); demo(true); } } }, 900);
       return;
     }
     settle(true);
@@ -951,7 +958,7 @@ const api = {
     else if (r.early && !leaving) setHint('もう少し。にじみがひろがりきるまで、押しつづける', false, true);
     // 物語の場面で、にじみが出たあとに少し動いてはなした: どちらのつもりでも合うように、両方を言う
     else if (weak && r.held && !S.rail.prologue) setHint(eitherHow(), false, true);
-    else if (S.rail.prologue) { setHint(weak && leaving ? weakHow() : hintOf(beat()), false, true); if (leaving) demo(true); }
+    else if (S.rail.prologue) { guideHint(beat(), weak && leaving ? weakHow() : hintOf(beat())); if (leaving) demo(true); }
     else if (r.early || weak) setHint(r.early ? 'もう少し。にじみがひろがりきるまで、押しつづける' : weakHow());
   },
   onStageTap() {

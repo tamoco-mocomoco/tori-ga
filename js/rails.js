@@ -1214,12 +1214,12 @@ export const PROLOGUE = {
   beats: [
     {
       goal: '巣のふちに、まだ飛んだことのない鳥がいる。',
-      bird: 'perch', perch: 'none', tint: 'warm', fx: ['mist', 'dust'], hint: '鳥をタップすると、鳴きます',
+      bird: 'perch', perch: 'none', tint: 'warm', fx: ['mist', 'dust'], hint: '鳥をタップすると、鳴きます', hintShort: '鳥を、タップ',
       lines: { any: ['高い木のうえに、巣がひとつ。', 'そのふちに、鳥がいた。', 'まだ、一度も飛んだことがなかった。'] },
     },
     {
       goal: '鳥のしたことに、下を歩くだれかが気づく。',
-      bird: 'perch', tint: 'none', fx: ['light', 'dust'], hint: '鳥を長押し。にじみがひろがりきると、とどまります',
+      bird: 'perch', tint: 'none', fx: ['light', 'dust'], hint: '鳥を長押し。にじみがひろがりきると、とどまります', hintShort: '鳥を、長く押す',
       lines: {
         sing: ['鳥は、鳴いてみた。', '声は、谷のむこうまで届いた。', '下を歩く人が、ふと空を見上げた。'],
         fly: ['鳥は、となりの枝まで飛んでみた。', '枝がゆれて、朝つゆが落ちた。', '下を歩く人が、ふと空を見上げた。'],
@@ -1228,7 +1228,7 @@ export const PROLOGUE = {
     },
     {
       goal: '霧が晴れて、丘のむこうまで空が見える。鳥は、飛びたつ前にいる。',
-      bird: 'perch', tint: 'none', fx: ['light'], hint: '鳥にふれて、指を上へすべらせる',
+      bird: 'perch', tint: 'none', fx: ['light'], hint: '鳥にふれて、指を上へすべらせる', hintShort: '鳥を、上へ',
       lines: {
         stay: ['鳥は、風を待った。', '日がのぼり、谷の霧が晴れていった。', '丘のむこうまで、空がつづいていた。'],
         sing: ['鳥は、もう一度鳴いた。', '霧が晴れて、丘のむこうまで見えた。', '風が、背中を押した。'],

@@ -84,6 +84,7 @@ a { color: inherit; }
 .chip-auto .top { position: fixed; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
 .chip-auto .top.show { opacity: 1; visibility: visible; transition: opacity .4s ease; }
 .chip-auto .top .chip { padding: 0 12px; color: var(--ink); border-radius: 22px; background: rgba(244, 240, 232, .9); box-shadow: 0 0 10px 6px rgba(244, 240, 232, .9); }
+@media (max-width: 420px) { .chip-auto .top { padding-right: 6px; } .chip-auto .top .chip { padding: 0 8px; min-height: 40px; box-shadow: 0 0 6px 3px rgba(244, 240, 232, .9); } }
 .hero {
   min-height: 100vh; min-height: 100svh;
   display: grid; align-items: center; justify-content: center;
