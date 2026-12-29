@@ -8,6 +8,7 @@
   python3 tools/regen.py            # まだ無い候補を、ぜんぶ作る
   python3 tools/regen.py mado-3     # その場面だけ
 """
+import base64
 import json
 import shutil
 import sys
@@ -82,6 +83,13 @@ SCENES = [
     ('shirabe-3', 15361, 5, 'a dim misty basement room, a small high window, a soft shaft of pale light falling on a vague blurred pale brown violin shape lying on a low stand, the violin is only a soft smudge with bleeding edges, dust floating, pale brown, grey and cream', 'orange, strings, glossy, varnish, shiny, sharp outline, detailed violin, person'),
     # 「nest」と書くと、卵の入った写実的な巣になる。ことばを使わず、形だけを書く
     ('sudachi-1', 9681, 6, 'a pink and gold dawn sky with soft watercolor blooms and paper grain, one thick soft brown branch stroke rising from the lower left and forking, at the fork a small soft brown bowl-shaped blot with bleeding edges, blurred, no details, muted cream, soft pink and pale gold', 'nest, egg, eggs, twigs, thin lines, fine lines, flowers, blossoms, petals, fruit, leaves, drips'),
+    # ぼかして置いた絵が「ピントの合っていない写真」に見えた（Issue #97 のつづき）。ものの名前を書かず、色と形のにじみとして作る。
+    # 巣は、うまくいった su-4a（茶色の輪のにじみ）を手本にわたす
+    ('sudachi-1', 9701, 4, 'a pink and gold dawn sky with soft watercolor blooms and paper grain, one thick soft brown branch stroke rising from the lower left and forking, a small soft pale brown ring-shaped blot resting on the fork of the branch, muted cream, soft pink and pale gold', 'nest, egg, eggs, twigs, thin lines, fine lines, flowers, blossoms, petals, fruit, leaves, drips, gold, splatter', ('su-4-14463', 0.45)),
+    # 手本が強い（0.45）と、手本と同じ大きな輪だけの絵になる。弱くして、空と枝を出す
+    ('sudachi-1', 9711, 4, 'a pink and gold dawn sky with soft watercolor blooms and paper grain, one thick soft brown branch stroke rising from the lower left and forking, a small soft pale brown ring-shaped blot resting on the fork of the branch, muted cream, soft pink and pale gold', 'nest, egg, eggs, twigs, thin lines, fine lines, flowers, blossoms, petals, fruit, leaves, drips, gold, splatter', ('su-4-14463', 0.22)),
+    ('shirabe-3', 15381, 3, 'a dim misty basement room, a small high window, a soft shaft of pale light falling on a low wooden stand, on the stand one small soft amber brown gourd-shaped blot with bleeding edges, dust floating, pale brown, grey and cream', 'violin, guitar, strings, glossy, varnish, shiny, sharp outline, person, vase, bottle, jug, pear, fruit'),
+    ('shirabe-3', 15391, 3, 'a dim misty basement room, a small high window, a soft shaft of pale light falling on a low wooden stand covered with a pale cloth, dust floating in the light, pale brown, grey and cream', 'violin, guitar, strings, person, vase, bottle, fruit, objects'),
     # レビュー（Issue #85・#88・#89・#90）を受けた作りなおし
     ('kago-1', 20161, 4, 'a dim misty room at night, one softly glowing pale rectangle of light, inside it one single small flower with soft cornflower blue petals, the flower is clearly blue, pale indigo, grey and soft blue', 'chair, monitors, clutter, person, white flower'),
     ('kago-4', 20461, 4, 'one single tiny dull crimson berry painted as a soft flat blot of watercolor with blurred bleeding edges, a thin faint curved stem, a wide empty pale background with a faint rose wash, cream, pale grey and a touch of dull red', 'person, vase, jug, cup, bowl, bottle, still life, many berries, highlight, reflection, shiny, shadow, table edge, crack, torn paper, cherry'),
@@ -105,9 +113,13 @@ SCENES = [
 ]
 
 
-def generate(prompt, negative, seed):
-    body = json.dumps(dict(prompt=prompt, negative_prompt=negative, preset='sdxl', width=1024, height=1024,
-                           steps=25, seed=seed, n=1, raw_prompt=True)).encode()
+def generate(prompt, negative, seed, ref=None):
+    body = dict(prompt=prompt, negative_prompt=negative, preset='sdxl', width=1024, height=1024,
+                steps=25, seed=seed, n=1, raw_prompt=True)
+    if ref:  # 手本の絵（候補の名前, 強さ）: その絵のにじみかたを引きつぐ
+        body['reference_image'] = base64.b64encode((OUT / f'{ref[0]}.png').read_bytes()).decode()
+        body['reference_scale'] = ref[1]
+    body = json.dumps(body).encode()
     req = urllib.request.Request(URL, data=body, headers={'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=1800) as res:
         return json.load(res)['images'][0]['path']
@@ -116,7 +128,8 @@ def generate(prompt, negative, seed):
 def main():
     only = set(sys.argv[1:])
     OUT.mkdir(parents=True, exist_ok=True)
-    for scene, seed0, n, subject, neg in SCENES:
+    for scene, seed0, n, subject, neg, *more in SCENES:
+        ref = more[0] if more else None
         if only and scene not in only:
             continue
         for i in range(n):
@@ -126,7 +139,7 @@ def main():
                 continue
             t = time.time()
             try:
-                src = generate(HEAD + subject + TAIL, NEG + (', ' + neg if neg else ''), seed)
+                src = generate(HEAD + subject + TAIL, NEG + (', ' + neg if neg else ''), seed, ref)
             except Exception as e:  # サーバーがまだ立ちあがっていない、など
                 print(f'{scene} {seed}: 失敗 {e}', flush=True)
                 time.sleep(10)

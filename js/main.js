@@ -458,16 +458,18 @@ function titleHint(nudge) {
   const st = brain.status, loading = st.state === 'loading';
   const said = titleNudge && (!loading || performance.now() < titleNudge.until) ? titleNudge.text : '';
   // はじめのうちは、飛ばし方をことばと見本（上へすべる手）で伝える。マウスの言い方は長いので、入らなければ短く
-  const hows = said ? [said] : firstFlight() ? (mouse ? [flyHow(), '押したまま、上へ動かして、はなす'] : [flyHow()]) : [''];
-  const tries = [];
+  const hows = said ? [said] : firstFlight() ? (mouse ? [flyHow(), '押したまま、上へ動かして、はなす'] : [flyHow()]) : [];
   // 読みこみ中は、進みぐあいの行も長い。入らなければ、MB の数字をはぶく
-  for (const prog of loading ? [...new Set([loadText(st), pct(st)])] : ['']) {
+  const progs = loading ? [...new Set([loadText(st), pct(st)])] : [''];
+  const tries = [];
+  for (const prog of progs) {
     for (const how of hows) {
-      if (!loading) tries.push(`鳥を、はばたかせてください${how ? `\n${how}` : ''}`);
-      else if (!how) tries.push(`AIを準備しています${prog}\n待たずに、飛ばしても遊べます`);
+      if (!loading) tries.push(`鳥を、はばたかせてください\n${how}`);
       else tries.push(...(said ? [] : [`AIを準備しています${prog}\n待たずに遊べます。${how}`]), `AIを準備しています${prog}\n${how}`);
     }
   }
+  // 飛ばし方のことばが入らないほど小さい画面では、ことばをやめる（手の見本が教える）
+  for (const prog of progs) tries.push(loading ? `AIを準備しています${prog}\n待たずに、飛ばしても遊べます` : '鳥を、はばたかせてください');
   // 題字の下におさまる、いちばんていねいな言い方をえらぶ（縦長ではコマの上まで、見開きでは画面の下まで）
   const f = stage.frame, limit = f.spread ? f.H - 8 : f.top - 2;
   for (const text of tries) { setHint(text, true); if (hint.getBoundingClientRect().bottom <= limit) break; }
@@ -489,7 +491,8 @@ async function runIntro(ai) {
   S.phase = 'busy';
   let skipped = false;
   const skipBtn = $('skip-btn');
-  skipBtn.textContent = '説明をとばす';
+  skipBtn.innerHTML = '<span><span class="wide">説明を</span>とばす</span>'; // せまい画面では「とばす」だけ（右上のボタンに重ならないように）
+  skipBtn.setAttribute('aria-label', '説明をとばす');
   skipBtn.hidden = false;
   skipBtn.onclick = () => { skipped = true; api.onStageTap(); };
   resetSteps(0);
@@ -535,7 +538,8 @@ async function startPrologue() {
   setHint('');
   titleCard.classList.add('off');
   const skipBtn = $('skip-btn');
-  skipBtn.textContent = '練習をとばす';
+  skipBtn.innerHTML = '<span><span class="wide">練習を</span>とばす</span>';
+  skipBtn.setAttribute('aria-label', '練習をとばす');
   skipBtn.hidden = false;
   skipBtn.onclick = () => {
     if (!S.rail || !S.rail.prologue || S.phase === 'busy') return;
