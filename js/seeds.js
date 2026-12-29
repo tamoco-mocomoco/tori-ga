@@ -16,7 +16,7 @@ const smallBird = (x, y, s, color, opacity, anim) =>
   `<g style="${anim}"><g transform="translate(${f1(x)} ${f1(y)}) scale(${f2(s)})"><path d="M-2.7 .8Q-1.4 -1.7 0 -.2Q1.4 -1.7 2.7 .8Q1.3 .1 0 1.05Q-1.3 .1 -2.7 .8Z" fill="${color}" fill-opacity="${f2(opacity)}" filter="url(#brush)" style="animation:flap ${f2(R(0.28, 0.5))}s ease-in-out ${f2(-R(0, 0.5))}s infinite alternate"/></g></g>`;
 
 /**
- * 重ね層の部品。p = { sx, sy（主役の位置 %）, bx, by（鳥の位置 %）, heading（1 = 右向き） }
+ * 重ね層の部品。p = { sx, sy（主役の位置 %）, bx, by（鳥の位置 %）, bs（鳥の大きさ %）, heading（1 = 右向き） }
  */
 export const FX = {
   mist: () => svg(many(4, () =>
@@ -83,7 +83,13 @@ export function flockFx(flock, p) {
       const t = R(6, 13);
       return smallBird(0, R(6, 64), s, color, o, `animation:${dir} ${f1(t)}s linear ${f1(-t * ((i + Math.random()) / n))}s infinite`);
     }
-    return smallBird(R(6, 94), R(8, 58), s, color, o, `animation:drift ${f1(R(5, 11))}s ease-in-out ${f1(-R(0, 11))}s infinite alternate`);
+    // ただよう鳥は、その場からほとんど動かない。主役と同じ色なので、主役のからだに重ならないところへ置く
+    // （左右へ 6 ずつゆれるぶんと、小さな鳥の大きさを見こんだ、横に長いだ円をさける）
+    const bw = p.bs || 16;
+    let x, y, tries = 0;
+    do { x = R(6, 94); y = R(8, 58); }
+    while (((x - p.bx) / (bw * 0.55 + 9.5)) ** 2 + ((y - p.by) / (bw * 0.36 + 2)) ** 2 < 1 && ++tries < 40);
+    return smallBird(x, y, s, color, o, `animation:drift ${f1(R(5, 11))}s ease-in-out ${f1(-R(0, 11))}s infinite alternate`);
   }));
 }
 

@@ -46,16 +46,19 @@ illustration, close-up, portrait, hair, clothes, glossy, vivid orange, vivid red
 また、茶色や影が強く出た候補を、ほかの絵の淡さにそろえられる（さいごに `:pale`。彩度とコントラストを下げ、紙の色を少しまぜる）。
 
 2026年12月に足した4本（折り鶴・かご・となり・傘）は、次のように置いた。
+レビュー（Issue #85・#88・#89・#90）を受けて、`kago-1a`（花が青く見える絵に）、`kago-4a`（照りのない、にじんだ実に）、
+`tonari-4a`・`4b`（湯のみをふたつに）、`tonari-5a`・`5b`（場面2 と同じ、細い棒の手すりに）、`kasa-5a`（ひとつの傘の下のふたりに）を作りなおした。
+「傘」の場面1・5 は、語りに合う絵（ひとつの傘の下のふたり）が1枚ずつしか得られなかったので、下絵は1枚だけ（`kasa-1b`・`kasa-5b` は無い）。
 
 ```
 python3 tools/take.py orizuru-1a=19141 orizuru-1b=19143 orizuru-2a=19243 orizuru-2b=19242 orizuru-3a=19354 orizuru-3b=19351 \
   orizuru-4a=19441 orizuru-4b=19443 orizuru-5a=19553:.06,.06,.94,.94:pale orizuru-5b=19552::pale
-python3 tools/take.py kago-1a=20143:.09,.09,.91,.91 kago-1b=20141:.04,.04,.9,.9 kago-2a=20241 kago-2b=20242 kago-3a=20341 \
-  kago-3b=20343:.04,0,.99,.95 kago-4a=20453:.03,.03,.97,.97 kago-4b=20451:.07,.1,.93,.96 kago-5a=20542 kago-5b=20541
+python3 tools/take.py kago-1a=20163:.05,.1,.85,.9 kago-1b=20141:.04,.04,.9,.9 kago-2a=20241 kago-2b=20242 kago-3a=20341 \
+  kago-3b=20343:.04,0,.99,.95 kago-4a=20463:.06,.06,.96,.96:pale kago-4b=20451:.07,.1,.93,.96 kago-5a=20542 kago-5b=20541
 python3 tools/take.py tonari-1a=21143::pale tonari-1b=21142::pale tonari-2a=21242:.04,.07,.97,1 tonari-2b=21243:.03,.03,.97,.97 \
-  tonari-3a=21351 tonari-3b=21352 tonari-4a=21442::pale tonari-4b=21441::pale tonari-5a=21541 tonari-5b=21542::pale
-python3 tools/take.py kasa-1a=22143::pale kasa-1b=22142::pale kasa-2a=22252:.04,.04,.96,.96:pale kasa-2b=22251:.04,.04,.96,.96:pale \
-  kasa-3a=22342::pale kasa-3b=22343:0,0,.92,.92:pale kasa-4a=22442 kasa-4b=22441 kasa-5a=22543::pale kasa-5b=22542:0,0,.93,.93:pale
+  tonari-3a=21351 tonari-3b=21352 tonari-4a=21461::pale tonari-4b=21443::pale tonari-5a=21562::pale tonari-5b=21564::pale
+python3 tools/take.py kasa-1a=22143::pale kasa-2a=22252:.04,.04,.96,.96:pale kasa-2b=22251:.04,.04,.96,.96:pale \
+  kasa-3a=22342::pale kasa-3b=22343:0,0,.92,.92:pale kasa-4a=22442 kasa-4b=22441 kasa-5a=22562::pale
 ```
 
 ## 下絵を足すとき
@@ -237,14 +240,14 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `orizuru-4b` | 19443 | a wide pale sea under soft mist, one tiny distant ship on the horizon, a small pale box on a quay in the foreground, pale blue-grey and cream |
 | `orizuru-5a` | 19553 | the inside of a very wide pale tent in soft misty light, a row of low pale beds far away, a tiny blurred silhouette of a small child sitting on the floor very far away, almost dissolved in the mist, a small pale box beside, pale ochre, cream and soft grey |
 | `orizuru-5b` | 19552 | the inside of a very wide pale tent in soft misty light, a row of low pale beds far away, a tiny blurred silhouette of a small child sitting on the floor very far away, almost dissolved in the mist, a small pale box beside, pale ochre, cream and soft grey |
-| `kago-1a` | 20143 | a dim misty room at night, one softly glowing pale rectangle of light with a single small pale blue flower shape in it, pale indigo, grey and soft blue |
-| `kago-1b` | 20141 | a dim misty room at night, one softly glowing pale rectangle of light with a single small pale blue flower shape in it, pale indigo, grey and soft blue |
+| `kago-1a` | 20163 | a dim misty room at night, one softly glowing pale rectangle of light, inside it one single small flower with soft cornflower blue petals, the flower is clearly blue, pale indigo, grey and soft blue |
+| `kago-1b` | 20141 | a dim misty room at night, one softly glowing pale rectangle of light, inside it one single small flower with soft cornflower blue petals, the flower is clearly blue, pale indigo, grey and soft blue |
 | `kago-2a` | 20241 | many small pale blue flowers repeating all over the paper like a soft pattern, almost all the same, pale blue, cream and light indigo |
 | `kago-2b` | 20242 | many small pale blue flowers repeating all over the paper like a soft pattern, almost all the same, pale blue, cream and light indigo |
 | `kago-3a` | 20341 | a wide pale blue-grey wall with one very small closed window high up, thin faint vertical lines like the bars of a cage in the mist, pale blue, grey and cream |
 | `kago-3b` | 20343 | a wide pale blue-grey wall with one very small closed window high up, thin faint vertical lines like the bars of a cage in the mist, pale blue, grey and cream |
-| `kago-4a` | 20453 | one single small soft red berry resting on a wide empty pale surface, a faint pale window far behind in the mist, almost nothing else, cream, pale grey and a touch of soft red |
-| `kago-4b` | 20451 | one single small soft red berry resting on a wide empty pale surface, a faint pale window far behind in the mist, almost nothing else, cream, pale grey and a touch of soft red |
+| `kago-4a` | 20463 | one single tiny dull crimson berry painted as a soft flat blot of watercolor with blurred bleeding edges, a thin faint curved stem, a wide empty pale background with a faint rose wash, cream, pale grey and a touch of dull red |
+| `kago-4b` | 20451 | one single tiny dull crimson berry painted as a soft flat blot of watercolor with blurred bleeding edges, a thin faint curved stem, a wide empty pale background with a faint rose wash, cream, pale grey and a touch of dull red |
 | `kago-5a` | 20542 | an open window with a pale curtain drifting, outside a market street in morning mist with many soft patches of different colors, pale yellow, soft green, pale pink, light blue and cream |
 | `kago-5b` | 20541 | an open window with a pale curtain drifting, outside a market street in morning mist with many soft patches of different colors, pale yellow, soft green, pale pink, light blue and cream |
 | `tonari-1a` | 21143 | the pale wall of an old apartment block with rows of small balconies, one balcony with a closed pale curtain, late afternoon light, pale grey, cream and soft ochre |
@@ -253,18 +256,16 @@ id | 主役の位置 x y | 鳥がとまる位置 x y | 何が描かれている�
 | `tonari-2b` | 21243 | two neighboring balconies on a pale apartment wall seen from outside, pale laundry hanging on one, a closed curtain on the other, a faint tiny figure of a person on the left balcony far away, soft afternoon light, cream, pale grey and light blue |
 | `tonari-3a` | 21351 | a long pale open-air corridor of an apartment block in soft daylight, a row of pale doors fading into mist, one small mailbox with pale papers sticking out, pale grey, cream and light blue |
 | `tonari-3b` | 21352 | a long pale open-air corridor of an apartment block in soft daylight, a row of pale doors fading into mist, one small mailbox with pale papers sticking out, pale grey, cream and light blue |
-| `tonari-4a` | 21442 | a small warm room, a low table with two small cups and a kettle, soft steam, a pale window with an open curtain, warm cream, soft yellow and pale brown |
-| `tonari-4b` | 21441 | a small warm room, a low table with two small cups and a kettle, soft steam, a pale window with an open curtain, warm cream, soft yellow and pale brown |
-| `tonari-5a` | 21541 | morning, a balcony railing with a small shallow dish of water on it, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
-| `tonari-5b` | 21542 | morning, a balcony railing with a small shallow dish of water on it, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
+| `tonari-4a` | 21461 | a small warm room, a low table with two small cups and a kettle, soft steam, a pale window with an open curtain, warm cream, soft yellow and pale brown |
+| `tonari-4b` | 21443 | a small warm room, a low table with two small cups and a kettle, soft steam, a pale window with an open curtain, warm cream, soft yellow and pale brown |
+| `tonari-5a` | 21562 | morning, a balcony railing with a small shallow dish of water on it, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
+| `tonari-5b` | 21564 | morning, a balcony railing with a small shallow dish of water on it, open curtains behind, pale apartment wall, soft morning sun, cream, pale gold and light blue |
 | `kasa-1a` | 22143 | a small bus stop in soft grey evening rain, a faint tiny figure of two people standing close under one pale umbrella far away, wet street reflecting pale light, pale grey-blue, cream and soft yellow |
-| `kasa-1b` | 22142 | a small bus stop in soft grey evening rain, a faint tiny figure of two people standing close under one pale umbrella far away, wet street reflecting pale light, pale grey-blue, cream and soft yellow |
 | `kasa-2a` | 22252 | the pale misty inside of a bus seen from the back, soft rows of pale seat shapes almost dissolved in mist, large foggy windows with blurred warm lights outside, one thin horizontal handrail, pale grey-blue, cream and warm amber |
 | `kasa-2b` | 22251 | the pale misty inside of a bus seen from the back, soft rows of pale seat shapes almost dissolved in mist, large foggy windows with blurred warm lights outside, one thin horizontal handrail, pale grey-blue, cream and warm amber |
 | `kasa-3a` | 22342 | a quiet street corner in thin drizzle, a faint tiny figure of a few people passing each other far away, a small pale doorway, puddles, pale grey, cream and soft ochre |
 | `kasa-3b` | 22343 | a quiet street corner in thin drizzle, a faint tiny figure of a few people passing each other far away, a small pale doorway, puddles, pale grey, cream and soft ochre |
 | `kasa-4a` | 22442 | a small town seen from above after rain, soft roofs and wet streets shining, the clouds opening with pale sunlight, pale grey-blue, cream and pale gold |
 | `kasa-4b` | 22441 | a small town seen from above after rain, soft roofs and wet streets shining, the clouds opening with pale sunlight, pale grey-blue, cream and pale gold |
-| `kasa-5a` | 22543 | a rainy street with soft light breaking through the clouds, a faint tiny figure of two people far away walking under one pale umbrella, long pale reflections on the wet ground, pale grey-blue, cream and pale gold |
-| `kasa-5b` | 22542 | a rainy street with soft light breaking through the clouds, a faint tiny figure of two people far away walking under one pale umbrella, long pale reflections on the wet ground, pale grey-blue, cream and pale gold |
+| `kasa-5a` | 22562 | a rainy street with soft light breaking through the clouds, a faint tiny figure of two people far away walking under one pale umbrella, long pale reflections on the wet ground, pale grey-blue, cream and pale gold |
 <!-- picks:end -->

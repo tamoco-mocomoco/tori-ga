@@ -76,7 +76,9 @@ const nextTap = () => new Promise((resolve) => { tapWaiter = resolve; });
 
 // ---------- 小さな表示 ----------
 /** guide: 練習中の案内（目立たせる） */
-function setHint(text, asTitle = false, guide = false) {
+let movesHintOn = false; // いま出ているのが、3つの操作のヒントか（画面の向きが変わったら、長さをえらびなおす）
+function setHint(text, asTitle = false, guide = false, moves = false) {
+  movesHintOn = moves && !!text;
   hint.classList.toggle('title', asTitle);
   hint.classList.toggle('guide', guide);
   if (!text) { hint.classList.remove('on'); return; }
@@ -84,6 +86,12 @@ function setHint(text, asTitle = false, guide = false) {
   hint.classList.add('on');
   balance(hint);
   fitCaption();
+}
+
+/** 3つの操作のヒント。1行に入らない画面では、あたまの「鳥を」をとる */
+function movesHint() {
+  setHint('鳥を　はばたかせる ・ タップ ・ 長押し', false, false, true);
+  if (new Set([...hint.querySelectorAll('.nb')].map((n) => n.offsetTop)).size > 1) setHint('はばたかせる ・ タップ ・ 長押し', false, false, true);
 }
 
 /**
@@ -118,6 +126,8 @@ function sizeCaption() {
 function rebalance() {
   sizeCaption();
   for (const el of [...caption.children, hint, toast]) balance(el);
+  // 向きが変わると、ヒントが1行に入らなくなることがある（2行になると、そのぶん語りの行がかくれる）
+  if (movesHintOn && hint.classList.contains('on')) movesHint();
   fitCaption();
 }
 addEventListener('resize', rebalance);
@@ -202,6 +212,8 @@ const curve = (a, c, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => {
 function drawPerch(p, kind = 'twig') {
   const f = stage.frame, bs = f.bs, x = p.x, y = p.y;
   S.perchKind = kind;
+  // 糸につるされているあいだは、足をたたむ（宙に立って見えないように）
+  bird.el.toggleAttribute('data-hang', kind === 'thread');
   // 鳥と同じく、水彩のにじみをかける。細い線は自分の大きさをもとにできないので、範囲は画面の座標で決める
   const wet = (blur, top = y - bs * 1.2, h = bs * 2.4) => `<filter id="perch-wet" filterUnits="userSpaceOnUse" x="${kind === 'hyphen' ? x - bs : f.left - 12}" y="${top}" width="${kind === 'hyphen' ? bs * 2 : f.side + 24}" height="${h}" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11" result="wob"/>
@@ -225,10 +237,8 @@ function drawPerch(p, kind = 'twig') {
     const d = `M ${f.left - 4} ${y - sag * 0.4} Q ${x} ${y + sag * 1.6 + 1} ${f.left + f.side + 4} ${y - sag * 0.4}`;
     twig.innerHTML = `${wet(0.45)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)"><path class="wire" d="${d}" stroke-width="1.6" opacity=".78"/></g></g>`;
   } else if (kind === 'thread') {
-    // 糸: コマの上のふちから、鳥の背までおりてくる（糸につるした折り鶴）。先は、鳥のからだのうしろに隠れる
-    const y0 = f.top - 4, y1 = y - bs * 0.3;
-    const d = `M ${x + bs * 0.04} ${y0} Q ${x + bs * 0.1} ${(y0 + y1) / 2} ${x} ${y1}`;
-    twig.innerHTML = `${wet(0.4, f.top - 12, y - f.top + bs)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)"><path class="wire" d="${d}" stroke-width="1.3" opacity=".7"/></g></g>`;
+    // 糸: コマの上のふちから、鳥の背までおりてくる（糸につるした折り鶴）
+    twig.innerHTML = `${wet(0.4, f.top - 12, f.side + 24)}${clip}<g clip-path="url(#perch-clip)"><g filter="url(#perch-wet)"><path class="wire" d="${threadPath()}" stroke-width="1.3" opacity=".7"/></g></g>`;
   } else {
     const dir = x - f.left < f.side / 2 ? 1 : -1; // 左のふちから生えるなら、右へのびる
     const edge = { x: dir > 0 ? f.left - 6 : f.left + f.side + 6, y: y + clamp(f.side * 0.035, 8, 20) };
@@ -246,6 +256,29 @@ function drawPerch(p, kind = 'twig') {
 }
 
 /** 飛んだあとの線: はじいた向きに、ゆるく弓なり。先はかすれる */
+/**
+ * 糸の線。上のはしは、とまる場所のま上で動かない。下のはしは、鳥の背のりんかくまで（からだの中へは引かない）。
+ * 鳥が引かれているあいだは、下のはしが鳥についてくる。
+ */
+function threadPath(bx = S.perch.x, by = S.perch.y) {
+  const f = stage.frame, bs = f.bs;
+  const ax = S.perch.x + bs * 0.04, y0 = f.top - 4, y1 = by - bs * 0.37;
+  return `M ${ax.toFixed(1)} ${y0.toFixed(1)} Q ${(ax + bs * 0.06 + (bx - S.perch.x) * 0.3).toFixed(1)} ${((y0 + y1) / 2).toFixed(1)} ${bx.toFixed(1)} ${y1.toFixed(1)}`;
+}
+/** 鳥がもとの場所へもどるあいだ（ms）、糸の先を鳥につけておく */
+function followThread(ms) {
+  if (S.perchKind !== 'thread') return;
+  const wire = twig.querySelector('.wire'), t0 = performance.now();
+  if (!wire) return;
+  const tick = () => {
+    if (!wire.isConnected) return;
+    const done = performance.now() - t0 >= ms;
+    wire.setAttribute('d', done ? threadPath() : threadPath(bird.x, bird.y));
+    if (!done) requestAnimationFrame(tick);
+  };
+  tick();
+}
+
 function drawTrail(x0, y0, x1, y1) {
   const len = Math.hypot(x1 - x0, y1 - y0) || 1, bow = len * 0.13 * (x1 >= x0 ? -1 : 1);
   const cx = (x0 + x1) / 2 - ((y1 - y0) / len) * bow, cy = (y0 + y1) / 2 + ((x1 - x0) / len) * bow;
@@ -642,7 +675,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   const ep = S.epoch;
   const b = S.rail.beats[idx], bs = birdSize();
   const cand = ctx.cands.find((c) => c.plate.id === scene.plateId) || ctx.cands[0];
-  const p = { sx: cand.subject.x, sy: cand.subject.y, bx: cand.bird.x, by: cand.bird.y, heading: S.heading };
+  const p = { sx: cand.subject.x, sy: cand.subject.y, bx: cand.bird.x, by: cand.bird.y, bs: (bs / stage.frame.side) * 100, heading: S.heading };
   // 部屋の中の絵に、雨や雪は降らせない
   const fx = scene.fx || b.fx;
   const html = renderFx(cand.plate.indoor ? [...new Set(fx.map((k) => (k === 'rain' || k === 'snow' ? 'dust' : k)))] : fx, p, b.flock);
@@ -737,9 +770,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
     S.phase = 'ready';
     // はじめての物語では、場面ごとに。そのあとは、物語のはじめに1回だけ
     if (!S.hinted || firstFlight()) {
-      setHint('鳥を　はばたかせる ・ タップ ・ 長押し');
-      // 1行に入らない画面では、あたまの「鳥を」をとる
-      if (new Set([...hint.querySelectorAll('.nb')].map((n) => n.offsetTop)).size > 1) setHint('はばたかせる ・ タップ ・ 長押し');
+      movesHint();
       S.hinted = true;
     }
   }
@@ -866,6 +897,8 @@ const api = {
     bird.set(S.perch.x + off.x, S.perch.y + off.y);
     bird.tilt(clamp(off.x * 0.12, -16, 16));
     if (Math.abs(off.x) > 6) bird.face(off.x);
+    // 糸は、鳥についてくる（その場にのこると、切れたように見える）
+    if (S.perchKind === 'thread') twig.querySelector('.wire')?.setAttribute('d', threadPath(bird.x, bird.y));
   },
   onRelease(r) {
     stageEl.style.cursor = '';
@@ -905,6 +938,7 @@ function settle(animate) {
   bird.setPose('perch');
   if (animate) bird.moveTo(S.perch.x, S.perch.y, { dur: 260, easing: ease.out });
   else bird.set(S.perch.x, S.perch.y);
+  followThread(animate ? 300 : 0);
 }
 
 attachFlick(stageEl, api);

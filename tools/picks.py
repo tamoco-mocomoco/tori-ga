@@ -25,12 +25,12 @@ PICKS = {
     # 2026年12月に足した4本
     'orizuru-1a': 19141, 'orizuru-1b': 19143, 'orizuru-2a': 19243, 'orizuru-2b': 19242, 'orizuru-3a': 19354, 'orizuru-3b': 19351,
     'orizuru-4a': 19441, 'orizuru-4b': 19443, 'orizuru-5a': 19553, 'orizuru-5b': 19552,
-    'kago-1a': 20143, 'kago-1b': 20141, 'kago-2a': 20241, 'kago-2b': 20242, 'kago-3a': 20341, 'kago-3b': 20343,
-    'kago-4a': 20453, 'kago-4b': 20451, 'kago-5a': 20542, 'kago-5b': 20541,
+    'kago-1a': 20163, 'kago-1b': 20141, 'kago-2a': 20241, 'kago-2b': 20242, 'kago-3a': 20341, 'kago-3b': 20343,
+    'kago-4a': 20463, 'kago-4b': 20451, 'kago-5a': 20542, 'kago-5b': 20541,
     'tonari-1a': 21143, 'tonari-1b': 21142, 'tonari-2a': 21242, 'tonari-2b': 21243, 'tonari-3a': 21351, 'tonari-3b': 21352,
-    'tonari-4a': 21442, 'tonari-4b': 21441, 'tonari-5a': 21541, 'tonari-5b': 21542,
-    'kasa-1a': 22143, 'kasa-1b': 22142, 'kasa-2a': 22252, 'kasa-2b': 22251, 'kasa-3a': 22342, 'kasa-3b': 22343,
-    'kasa-4a': 22442, 'kasa-4b': 22441, 'kasa-5a': 22543, 'kasa-5b': 22542,
+    'tonari-4a': 21461, 'tonari-4b': 21443, 'tonari-5a': 21562, 'tonari-5b': 21564,
+    'kasa-1a': 22143, 'kasa-2a': 22252, 'kasa-2b': 22251, 'kasa-3a': 22342, 'kasa-3b': 22343,
+    'kasa-4a': 22442, 'kasa-4b': 22441, 'kasa-5a': 22562,
 }
 
 subjects = {s[0]: s[3] for s in regen.SCENES}

@@ -169,6 +169,8 @@ body.glide #panel, body.glide #frame-line { transition: left .8s ease, top .8s e
 .bird[data-pose='fly'] .wings { opacity: 1; animation: flap .24s ease-in-out infinite alternate; }
 .bird[data-pose='fly'] .legs, .bird[data-pose='fly'] .wing-rest { opacity: 0; }
 .bird[data-pose='fly'] .bird-body { transform: rotate(6deg); }
+/* 糸につるされているあいだは、足をたたむ */
+.bird[data-hang] .legs { opacity: 0; }
 .bird[data-pose='held'] .bird-body { transform: scale(1.06, .94); }
 /* 指をすべらせているあいだ: 鳥は、はばたく */
 .bird[data-pose='flutter'] .wings { opacity: 1; animation: flap .2s ease-in-out infinite alternate; }
