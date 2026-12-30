@@ -26,7 +26,7 @@
   <!-- 字の指定は、届くのを待たずに描きはじめる（回線がおそいと、ここで何秒も白いままになる）。届くまでは、手もとの明朝で読める -->
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=40">
+  <link rel="stylesheet" href="style.css?v=41">
 </head>
 <body class="boot">
   <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
@@ -106,7 +106,7 @@
   <button id="skip-btn" class="chip" type="button" hidden>説明をとばす</button>
   <header id="top">
     <button id="ai-chip" class="chip" type="button" aria-label="語りの設定（AIを使うか）"><span class="chip-dot"></span><span id="ai-chip-text">語り</span><i id="load-bar" aria-hidden="true"><i></i></i></button>
-    <button id="sound-btn" class="chip" type="button" aria-label="音"><span class="chip-dot"></span><span class="sound-text">音</span></button>
+    <button id="sound-btn" class="chip" type="button" aria-label="音"><span class="sound-text">音</span></button>
     <button id="help-btn" class="chip" type="button" aria-label="あそびかた"><span class="wide">あそびかた</span><span class="narrow">？</span></button>
   </header>
 
@@ -127,7 +127,7 @@
       </ul>
       <p class="fine">キーボードでは、矢印キーで飛ぶ、Enter で鳴く、S でとどまる。</p>
       <p class="fine">物語には大きな流れ（レール）がいくつかあり、どれに入るかは最初のはばたきで決まります。結末は同じでも、そこへの道は飛ばすたびにちがいます。とちゅうで閉じても、つぎに開いたとき、タイトルの「つづきから」で同じ場面にもどれます。</p>
-      <p class="fine">語りは、用意した文がもとになっています。右上のボタンでAIを選ぶと、この端末の中で動くAIが、鳥の動きに合わせて場面ごとに語りなおします。AIを使っても使わなくても、物語の内容はどこにも送信しません。</p>
+      <p class="fine">語りは、用意した文がもとになっています。右上の「語り」でAIを選ぶと、この端末の中で動くAIが、鳥の動きに合わせて場面ごとに語りなおします。AIを使っても使わなくても、物語の内容はどこにも送信しません。</p>
       <p class="fine">音は、右上の「音」で、出したり消したりできます。</p>
       <div class="actions">
         <button id="replay-btn" class="ghost" type="button">練習のお話を、もういちど</button>
@@ -151,7 +151,8 @@
         <button id="welcome-ai" class="primary" type="button">AIを読みこんで、はじめる</button>
         <button id="welcome-seed" class="ghost" type="button">AIなしで、すぐ遊ぶ</button>
       </div>
-      <p class="fine">あとから、右上のボタンでいつでも変えられます。音が出ます。右上の「音」で消せます。</p>
+      <p class="fine">あとから、右上の「語り」で変えられます。</p>
+      <p class="fine sound-line"><span id="welcome-sound-text">音が出ます。</span><button id="welcome-sound" type="button">音を消しておく</button></p>
       </div>
     </div>
   </section>
@@ -209,6 +210,6 @@
     })();
   </script>
   <script nomodule>window.__bootNote('old');</script>
-  <script type="module" src="js/main.js?v=40" onerror="__bootNote('fail')"></script>
+  <script type="module" src="js/main.js?v=41" onerror="__bootNote('fail')"></script>
 </body>
 </html>

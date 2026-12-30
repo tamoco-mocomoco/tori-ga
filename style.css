@@ -317,16 +317,21 @@ body.spread:not(.low) .tag { font-size: 1rem; margin-top: 18px; }
 /* AIを使っているしるし: 小さな点。AIなしは輪郭だけ、AIありは塗る */
 .chip-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--ink); opacity: .7; }
 .chip.ai .chip-dot { background: var(--ink); }
-.chip.on .chip-dot { background: var(--ink); }
-/* 音を消しているときは、字に、えんぴつの線を1本 */
-#sound-btn:not(.on) .sound-text { text-decoration: line-through; text-decoration-thickness: 1px; }
-#sound-btn .sound-text { letter-spacing: 0; }
+/* 音: 鳴るときは字だけ。消しているときは、字をななめに横切る、えんぴつの線を1本（「語り」の点のしるしは、使わない） */
+#sound-btn { min-width: 44px; justify-content: center; }
+#sound-btn .sound-text { position: relative; letter-spacing: 0; }
+#sound-btn:not(.on) .sound-text { opacity: .6; }
+#sound-btn:not(.on)::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(1.9em); height: 1.5px; margin: -.75px 0 0 -.95em; border-radius: 1px; background: var(--ink); transform: rotate(-32deg); }
 .chip.loading .chip-dot { background: var(--ink); animation: wait .8s ease-in-out infinite alternate; }
 .chip .narrow { display: none; }
 #skip-btn { position: fixed; top: max(2px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); z-index: 12; }
 /* 小さい横長の画面: 「とばす」「？」だけにして、右上のボタンに重ねない */
+@media (max-width: 830px) {
+  body.spread #skip-btn .wide { display: none; }
+  body.spread:has(#skip-btn:not([hidden])) .pct { display: none; }
+}
 @media (max-width: 700px) {
-  body.spread #skip-btn .wide, body.spread #help-btn .wide { display: none; }
+  body.spread #help-btn .wide { display: none; }
   body.spread #help-btn .narrow { display: inline; }
 }
 /* 「とばす」が出ているあいだ、せまい画面では、読みこみの数字をはぶく（「語り」の下の線でわかる） */
@@ -528,6 +533,21 @@ body.low .overlay.first .fine { margin-top: 4px; }
 @media (max-width: 380px) { .moves li { grid-template-columns: 1fr; gap: 0; } }
 .fine { margin: 10px 0 0; font-size: .8125rem; line-height: 1.9; color: var(--ink-soft); letter-spacing: .04em; }
 .fine a { color: inherit; }
+/* 低い縦長の画面では、間をつめて、「音を消しておく」まで見えるようにする */
+@media (max-height: 700px) and (orientation: portrait) {
+  .overlay.first .card { padding-top: 0; padding-bottom: 0; }
+  .overlay.first .card-logo { width: 136px; height: auto; margin-bottom: 8px; }
+  .overlay.first .card h2 { margin-bottom: 8px; }
+  .overlay.first .lead { line-height: 1.8; }
+  .overlay.first .fine { margin-top: 4px; line-height: 1.75; }
+}
+/* はじめに: 鳴りはじめる前に、音を消しておける */
+.fine.sound-line { margin-top: 0; }
+.sound-line button {
+  appearance: none; border: 0; background: none; cursor: pointer; font: inherit; letter-spacing: inherit; color: var(--ink);
+  min-height: 44px; margin: -6px 0 -10px; padding: 0 8px; text-decoration: underline; text-decoration-color: rgba(74, 67, 64, .4); text-underline-offset: 5px;
+}
+.sound-line button:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--ink); }
 .lead { margin: 0 0 6px; font-size: .9375rem; line-height: 2; letter-spacing: .06em; }
 
 /* 語りの設定: えんぴつの丸でえらぶ */

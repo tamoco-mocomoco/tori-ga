@@ -1188,17 +1188,23 @@ const soundBtn = $('sound-btn');
 function paintSound() {
   soundBtn.classList.toggle('on', bgm.on);
   soundBtn.setAttribute('aria-pressed', bgm.on);
+  $('welcome-sound-text').textContent = bgm.on ? '音が出ます。' : '音は、出ません。';
+  $('welcome-sound').textContent = bgm.on ? '音を消しておく' : '音を出す';
 }
-soundBtn.addEventListener('click', () => {
+function toggleSound() {
   bgm.setOn(!bgm.on);
   store.set('toriga.sound', bgm.on);
   paintSound();
+}
+$('welcome-sound').addEventListener('click', toggleSound); // 「はじめに」で、鳴りはじめる前に
+soundBtn.addEventListener('click', () => {
+  toggleSound();
   if (!byKeyboard) soundBtn.blur(); // つぎの Enter・スペースは、鳥へ
 });
 paintSound();
 // 曲は、はじめての操作から鳴りはじめる（ページを開いただけでは鳴らない）。電話などで止まったあとも、つぎの操作でもどる
 for (const type of ['pointerup', 'click', 'keydown']) {
-  addEventListener(type, (e) => { if (!e.target.closest?.('#sound-btn') && bgm.ac?.state !== 'running') bgm.unlock(); }, true);
+  addEventListener(type, (e) => { if (!e.target.closest?.('#sound-btn, #welcome-sound') && bgm.ac?.state !== 'running') bgm.unlock(); }, true);
 }
 
 // ---------- AIの読みこみと設定 ----------
@@ -1306,7 +1312,7 @@ function fitLines(lines) {
 }
 
 // カードの説明文も、ことばのまとまりで折り返すようにする
-for (const el of document.querySelectorAll('.card .lead, .card .fine, .card .moves span')) phraseify(el);
+for (const el of document.querySelectorAll('.card .lead, .card .fine:not(.sound-line), .card .moves span')) phraseify(el);
 setPointerKind(mouse);
 
 async function boot() {
