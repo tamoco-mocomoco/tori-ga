@@ -317,13 +317,21 @@ body.spread:not(.low) .tag { font-size: 1rem; margin-top: 18px; }
 /* AIを使っているしるし: 小さな点。AIなしは輪郭だけ、AIありは塗る */
 .chip-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--ink); opacity: .7; }
 .chip.ai .chip-dot { background: var(--ink); }
+.chip.on .chip-dot { background: var(--ink); }
+/* 音を消しているときは、字に、えんぴつの線を1本 */
+#sound-btn:not(.on) .sound-text { text-decoration: line-through; text-decoration-thickness: 1px; }
+#sound-btn .sound-text { letter-spacing: 0; }
 .chip.loading .chip-dot { background: var(--ink); animation: wait .8s ease-in-out infinite alternate; }
 .chip .narrow { display: none; }
 #skip-btn { position: fixed; top: max(2px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); z-index: 12; }
-/* ごく小さい横長の画面（拡大して読むとき）: 「とばす」だけにして、右上のボタンに重ねない */
-@media (max-width: 460px) {
+/* 小さい横長の画面: 「とばす」「？」だけにして、右上のボタンに重ねない */
+@media (max-width: 700px) {
   body.spread #skip-btn .wide, body.spread #help-btn .wide { display: none; }
   body.spread #help-btn .narrow { display: inline; }
+}
+/* 「とばす」が出ているあいだ、せまい画面では、読みこみの数字をはぶく（「語り」の下の線でわかる） */
+@media (max-width: 700px) {
+  body:has(#skip-btn:not([hidden])) .pct { display: none; }
 }
 /* 見開きでは、コマにかからないよう、語りの段の左上に */
 body.spread #skip-btn { left: calc(var(--tx) - 12px); }
@@ -649,8 +657,8 @@ body.big .you img { width: calc(120px * var(--k)); }
 body.big .ending-card .primary { font-size: calc(1rem * var(--k)); }
 
 /* ---------- せまい画面 ---------- */
-/* 小さいスマホでは、右上を「語り」「？」に */
-@media (max-width: 380px) {
+/* 小さいスマホでは、右上を「語り」「音」「？」に */
+@media (max-width: 24em) {
   #help-btn .wide { display: none; }
   #help-btn .narrow { display: inline; }
 }

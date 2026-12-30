@@ -11,6 +11,7 @@ import { platesFor, dawnPlate, preload } from './plates.js';
 import { renderFx, titleFx, flightLine, seedScene } from './seeds.js';
 import { setPhrases, phraseify, balance } from './phrase.js';
 import { Brain, MODELS, modelByKey } from './brain.js';
+import { Bgm, bgmFor } from './bgm.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -31,6 +32,7 @@ const twig = $('twig'), trail = $('trail'), veil = $('veil'), ring = $('ring'), 
 const caption = $('caption'), hint = $('hint'), toast = $('toast'), titleCard = $('title-card');
 
 const brain = new Brain();
+const bgm = new Bgm(store.get('toriga.sound', true) !== false);
 
 // phase: 'busy'（演出中）/ 'title' / 'narrating'（語りの途中）/ 'ready'（鳥を動かせる）/ 'await-tap' / 'ending'
 // 'narrating' と 'await-tap' のあいだは、画面にふれると先へ進む
@@ -422,6 +424,7 @@ async function showTitle({ arrive = false } = {}) {
   fledgling.show(false); S.guest = null;
   twig.classList.add('off');
   if (arrive) bird.show(false);
+  bgm.mood('title');
   stage.titleRoom = readGoing() ? TITLE_ROOM : 0;
   setMode('title');
   // タイトルのコマは、夜明けの空。鳥が飛びたつと、このコマが最初の場面に変わる
@@ -625,6 +628,7 @@ async function finishPrologue(sig) {
   clearCaption();
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
   drawTrail(bird.x, bird.y - bs * 0.3, bird.x + sig.ux * far * 0.5, bird.y - bs * 0.3 + sig.uy * far * 0.5);
+  bgm.flap(sig.power);
   retirePanel(true);
   await bird.moveTo(bird.x + sig.ux * far, bird.y + sig.uy * far, { dur: 700, easing: ease.in });
   // 最後のひとことは、読みおわるまで待つ（ふれると先へ）
@@ -699,6 +703,7 @@ async function resumeStory() {
   S.rail = g.rail; S.beatIdx = g.idx - 1; S.retired = g.idx - 1;
   S.history = [...g.history]; S.recentPlates = [...g.plates]; S.thumbs = [...g.thumbs];
   S.thumbs.forEach((t, i) => { if (t) { paintThumb(steps.children[i].firstElementChild, t); steps.children[i].classList.add('done'); } });
+  bgm.mood(bgmFor(g.rail.id, g.idx));
   // 題字の枝から飛びたって、もとの場面へ。鳥がもういない場面なら、鳥はそのまま飛びさる
   const away = !!g.wasGone || (g.action.kind === 'any' && !g.birdHere);
   await flight(fixedSig(g.heading < 0 ? 'left' : 'right'), true, null, { line: '物語は、つづいている。', away });
@@ -716,6 +721,7 @@ async function startRail(sig) {
   S.rail = railById(new URLSearchParams(location.search).get('rail')) || pickRail(sig, recent);
   store.set('toriga.recent', [S.rail.id, ...recent.filter((id) => id !== S.rail.id)].slice(0, RAILS.length));
   S.beatIdx = -1;
+  bgm.mood(bgmFor(S.rail.id, 0));
   resetSteps(S.rail.beats.length);
   await advance({ kind: 'fly', sig }, true);
 }
@@ -766,6 +772,7 @@ async function flight(sig, first, scenePromise, { line = flightLine(sig, first),
   bird.setPose('fly'); bird.face(sig.heading); bird.tilt(clamp(sig.uy * 34, -34, 34));
   const far = Math.max(W, H) * 0.8;
   drawTrail(bird.x, bird.y - bs * 0.3, bird.x + sig.ux * far * 0.5, bird.y - bs * 0.3 + sig.uy * far * 0.5);
+  bgm.flap(sig.power);
   // 鳥は、コマのふちをこえて、紙の余白へ出る。前の絵は紙にとけて、通ってきたコマのならびへ入る
   retirePanel(true);
   await bird.moveTo(bird.x + sig.ux * far, bird.y + sig.uy * far, { dur: 480 + (1 - sig.power) * 380, easing: ease.in });
@@ -816,6 +823,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   const fx = scene.fx || b.fx;
   const html = renderFx(cand.plate.indoor ? [...new Set(fx.map((k) => (k === 'rain' || k === 'snow' ? 'dust' : k)))] : fx, p, b.flock);
 
+  bgm.mood(bgmFor(S.rail.id, idx));
   clearCaption();
   twig.classList.add('off');
   // 飛んできたときは、鳥の入ってくる側のふちから。その場で場面が変わるときは、鳥のいるところから、絵の具がひろがる
@@ -849,6 +857,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   if (lands) {
     bird.show(true);
     if (action.kind !== 'fly') { bird.setPose('fly'); bird.tilt(-8); }
+    bgm.flap(0.15, 2);
     await bird.moveTo(S.perch.x, S.perch.y, { dur: action.kind === 'fly' ? 1300 : 900, arc: action.kind === 'fly' ? 24 : 38, easing: ease.out });
     bird.setPose('perch'); bird.tilt(0);
     drawPerch(S.perch, perchKind);
@@ -863,7 +872,10 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
   veil.classList.remove('slow');
 
   // つぎの場面の下絵を、先に読みこんでおく
-  if (idx + 1 < S.rail.beats.length) platesFor(S.rail.id, idx + 1).forEach((pl) => preload(pl.id));
+  if (idx + 1 < S.rail.beats.length) {
+    platesFor(S.rail.id, idx + 1).forEach((pl) => preload(pl.id));
+    bgm.ahead(bgmFor(S.rail.id, idx + 1));
+  }
 
   S.phase = 'narrating';
   await wait(500);
@@ -876,6 +888,7 @@ async function enterScene(idx, scene, ctx, action, wasGone) {
       if (b.extra === 'sparrow' && !sparrowed && i >= Math.min(b.extraAt?.[action.kind] ?? 1, last)) { sparrowed = true; landSparrow(action.kind === 'sing'); }
       // 語りが「飛びさった」「落ちた」と言うところで、鳥もいなくなる
       if (exit && lands && !going && i >= Math.min(exit.at, last)) going = leave(exit.to);
+      if (i === last) bgm.mood(bgmFor(S.rail.id, idx, true)); // 機械が止まるところで、曲もやむ
       if (fledged && i === last) fledged.then(() => { if (ep === S.epoch) flyOffFledgling(); });
     },
   });
@@ -1170,6 +1183,24 @@ $('replay-btn').addEventListener('click', () => {
   if (S.phase === 'title') startPrologue();
 });
 
+// ---------- 音 ----------
+const soundBtn = $('sound-btn');
+function paintSound() {
+  soundBtn.classList.toggle('on', bgm.on);
+  soundBtn.setAttribute('aria-pressed', bgm.on);
+}
+soundBtn.addEventListener('click', () => {
+  bgm.setOn(!bgm.on);
+  store.set('toriga.sound', bgm.on);
+  paintSound();
+  if (!byKeyboard) soundBtn.blur(); // つぎの Enter・スペースは、鳥へ
+});
+paintSound();
+// 曲は、はじめての操作から鳴りはじめる（ページを開いただけでは鳴らない）。電話などで止まったあとも、つぎの操作でもどる
+for (const type of ['pointerup', 'click', 'keydown']) {
+  addEventListener(type, (e) => { if (!e.target.closest?.('#sound-btn') && bgm.ac?.state !== 'running') bgm.unlock(); }, true);
+}
+
 // ---------- AIの読みこみと設定 ----------
 const pct = (st) => (st.progress > 0 && st.progress < 1 ? ` ${Math.round(st.progress * 100)}%` : '');
 function loadText(st) {
@@ -1181,7 +1212,7 @@ let wasLoading = false;
 brain.onStatus = (st) => {
   const loading = st.state === 'loading';
   // 右上は「語り」の文字と、小さな点（AIなしは輪郭だけ、AIありは塗る）。読みこみ中は、進みぐあいを数字でも
-  $('ai-chip-text').textContent = loading ? `語り${pct(st)}` : '語り';
+  $('ai-chip-text').innerHTML = loading ? `語り<span class="pct">${pct(st)}</span>` : '語り';
   $('ai-chip').setAttribute('aria-label', `語りの設定（いまは、${loading ? 'AIを準備中' : brain.label}）`);
   $('ai-chip').classList.toggle('ai', brain.usesAI);
   $('ai-chip').classList.toggle('loading', loading);
@@ -1262,7 +1293,7 @@ async function showWelcome() {
 
 // ---------- はじまり ----------
 // ?debug をつけて開くと、コンソールから中身をのぞける（window.toriga）
-if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, stage, bird, drawPerch, shadeBird, fitLines };
+if (new URLSearchParams(location.search).has('debug')) window.toriga = { S, brain, bgm, stage, bird, drawPerch, shadeBird, fitLines };
 /** 確かめるとき用: その場面の文をぜんぶ並べて、字の大きさ（c1 / c2）と、かくれた行の数を返す */
 function fitLines(lines) {
   caption.innerHTML = '';
