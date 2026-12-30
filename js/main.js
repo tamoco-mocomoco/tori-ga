@@ -1204,7 +1204,8 @@ soundBtn.addEventListener('click', () => {
 paintSound();
 // 曲は、はじめての操作から鳴りはじめる（ページを開いただけでは鳴らない）。電話などで止まったあとも、つぎの操作でもどる
 for (const type of ['pointerup', 'click', 'keydown']) {
-  addEventListener(type, (e) => { if (!e.target.closest?.('#sound-btn, #welcome-sound') && bgm.ac?.state !== 'running') bgm.unlock(); }, true);
+  // キーは、ゲームを動かすものだけ（「音」のボタンをえらびに行く Tab などでは、鳴らさない）
+  addEventListener(type, (e) => { if (type === 'keydown' && !/^(Enter| |Arrow.+|s)$/i.test(e.key)) return; if (!e.target.closest?.('#sound-btn, #welcome-sound') && bgm.ac?.state !== 'running') bgm.unlock(); }, true);
 }
 
 // ---------- AIの読みこみと設定 ----------

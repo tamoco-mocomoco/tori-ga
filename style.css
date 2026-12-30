@@ -541,6 +541,14 @@ body.low .overlay.first .fine { margin-top: 4px; }
   .overlay.first .lead { line-height: 1.8; }
   .overlay.first .fine { margin-top: 4px; line-height: 1.75; }
 }
+@media (max-height: 600px) and (orientation: portrait) {
+  .overlay.first .card-logo { width: 104px; margin-bottom: 2px; }
+  .overlay.first .card .eyebrow { margin-bottom: 0; }
+  .overlay.first .card h2 { font-size: 1.125rem; margin-bottom: 4px; }
+  .overlay.first .lead { font-size: .875rem; line-height: 1.65; }
+  .overlay.first .fine { line-height: 1.6; }
+  .overlay.first .actions { margin-top: 4px; gap: 0; }
+}
 /* はじめに: 鳴りはじめる前に、音を消しておける */
 .fine.sound-line { margin-top: 0; }
 .sound-line button {
