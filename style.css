@@ -604,22 +604,22 @@ a.ghost { display: inline-flex; align-items: center; text-decoration: none; }
 .ending-card { width: min(100%, 26em); margin: auto; text-align: center; padding: 20px 0; --cs: min(60px, calc((100vw - 72px) / 5)); --cg: 8px; }
 @media (min-width: 900px) { .ending-card { width: min(100%, 36em); --cs: 96px; --cg: 14px; } }
 /* 横向きのスマホ: 左に通ってきたコマ、右に結びのことば（1画面におさめる） */
-body.low .ending-card { --cs: 52px; --cg: 14px; width: min(100%, 46em); display: flex; align-items: center; gap: 36px; padding: 6px 0; }
-body.low .ending-card > div { flex: 1 1 0; min-width: 0; }
+body.low.spread .ending-card { --cs: 52px; --cg: 14px; width: min(100%, 46em); display: flex; align-items: center; gap: 36px; padding: 6px 0; }
+body.low.spread .ending-card > div { flex: 1 1 0; min-width: 0; }
 /* 幅もせまい横向き（568×320 など）: 左の段を少し広くとり、コマを段の幅に合わせて小さくする */
 @media (max-width: 660px) {
-  body.low .ending-card { gap: 24px; --cg: 10px; --cs: min(52px, calc((54vw - 74px) / 5)); }
-  body.low .ending-card > .end-a { flex: 0 0 calc(54vw - 34px); }
-  body.low #chain li > span { font-size: .6562rem; letter-spacing: 0; }
+  body.low.spread .ending-card { gap: 24px; --cg: 10px; --cs: min(52px, calc((54vw - 74px) / 5)); }
+  body.low.spread .ending-card > .end-a { flex: 0 0 calc(54vw - 34px); }
+  body.low.spread #chain li > span { font-size: .6562rem; letter-spacing: 0; }
 }
 /* 幅のせまい画面: となりの名前とくっつかないように、字を少し小さく */
 @media (max-width: 359px) { body #chain li > span { font-size: .6562rem; letter-spacing: 0; } }
-body.low .ending-card h2 { margin: 2px 0 16px; font-size: 1.75rem; }
-body.low #chain-wrap { margin-bottom: 0; }
-body.low .deed { font-size: 1rem; line-height: 2; }
-body.low .you { margin-top: 14px; }
-body.low .you img { width: 96px; }
-body.low .ending-card .actions { margin-top: 8px; }
+body.low.spread .ending-card h2 { margin: 2px 0 16px; font-size: 1.75rem; }
+body.low.spread #chain-wrap { margin-bottom: 0; }
+body.low.spread .deed { font-size: 1rem; line-height: 2; }
+body.low.spread .you { margin-top: 14px; }
+body.low.spread .you img { width: 96px; }
+body.low.spread .ending-card .actions { margin-top: 8px; }
 .ending-card h2 { margin: 4px 0 24px; font-weight: 500; font-size: clamp(1.625rem, 6vw, 2.375rem); letter-spacing: .3em; text-indent: .3em; }
 #chain-wrap { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 26px; }
 #chain { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: var(--cg); }
@@ -648,20 +648,35 @@ body.low .ending-card .actions { margin-top: 8px; }
 .you img { display: block; margin: 0 auto; width: 120px; height: auto; }
 .you span { display: block; margin-top: 10px; text-wrap: balance; font-size: .8125rem; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
 .ending-card .actions { justify-content: center; margin-top: 26px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 4s); }
-#tell-btn { min-width: 12em; } /* 「写しました」に変わっても、となりが動かないように */
+/* ボタンは、見えるようになるまで、キーでも指でも押せない（main.js の結末のキーと組） */
+.ending-card .actions { visibility: hidden; animation-name: actions-in; }
+@keyframes actions-in { from { opacity: 0; transform: translateY(-6px); visibility: hidden; } to { opacity: 1; transform: none; visibility: visible; } }
+/* 大きいスマホまでは縦にならべる（横にならべると、コマのならびより広くなる） */
+@media (max-width: 480px) { .ending-card .actions { flex-direction: column; align-items: center; } }
 /* 低い画面: ボタンがふたつでも、スクロールなしでおさめる */
 @media (max-height: 600px) and (orientation: portrait) {
   .ending-card { padding: 0; }
   .ending-card .you { margin-top: 16px; }
   .ending-card .actions { margin-top: 12px; row-gap: 0; }
 }
+/* アドレスバーの出た小さいスマホ（320×460 など） */
+@media (max-height: 550px) and (max-aspect-ratio: 6/5) {
+  .overlay.ending { padding-top: 10px; padding-bottom: 12px; }
+  .ending-card h2 { margin: 0 0 12px; font-size: 1.5rem; }
+  #chain-wrap { margin-bottom: 12px; }
+  .deed { font-size: .9375rem; line-height: 1.75; }
+  .ending-card .you { margin-top: 8px; }
+  .you img { width: 92px; }
+  .you span { margin-top: 4px; }
+  .ending-card .actions { margin-top: 4px; }
+}
 @media (max-height: 340px) and (orientation: landscape) {
   .overlay.ending { padding-top: 10px; padding-bottom: 12px; }
-  body.low .ending-card { padding: 0; }
-  body.low .deed { line-height: 1.8; }
-  body.low .you { margin-top: 8px; }
-  body.low .you span { margin-top: 6px; }
-  body.low .ending-card .actions { margin-top: 2px; row-gap: 0; }
+  body.low.spread .ending-card { padding: 0; }
+  body.low.spread .deed { line-height: 1.8; }
+  body.low.spread .you { margin-top: 8px; }
+  body.low.spread .you span { margin-top: 6px; }
+  body.low.spread .ending-card .actions { margin-top: 2px; row-gap: 0; }
 }
 /* ふれると、残りがすぐ出る */
 .ending.quick #chain li, .ending.quick .deed, .ending.quick .you, .ending.quick .ending-card .actions { animation-delay: 0s !important; animation-duration: .35s !important; }

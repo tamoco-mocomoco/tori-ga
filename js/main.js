@@ -700,6 +700,7 @@ async function resumeStory() {
   // ここまでの道のりを、もとにもどす
   resetSteps(g.rail.beats.length);
   S.keepOld = false;
+  if (linkedRail() === g.rail) usedLink(); // 同じリンクから開きなおして、つづきを見たとき
   S.rail = g.rail; S.beatIdx = g.idx - 1; S.retired = g.idx - 1;
   S.history = [...g.history]; S.recentPlates = [...g.plates]; S.thumbs = [...g.thumbs];
   S.thumbs.forEach((t, i) => { if (t) { paintThumb(steps.children[i].firstElementChild, t); steps.children[i].classList.add('done'); } });
@@ -712,6 +713,14 @@ async function resumeStory() {
 }
 
 // ---------- 行動 → 次の場面 ----------
+const linkedRail = () => railById(new URLSearchParams(location.search).get('rail'));
+/** リンクで指定された物語に入ったら、URL から消す */
+function usedLink() {
+  const query = new URLSearchParams(location.search);
+  if (!query.has('rail') || query.has('debug')) return;
+  query.delete('rail');
+  history.replaceState(history.state, '', location.pathname + (query.size ? `?${query}` : '') + location.hash);
+}
 async function startRail(sig) {
   S.keepOld = !!readGoing();
   resumeBtn.hidden = true;
@@ -719,12 +728,8 @@ async function startRail(sig) {
   const recent = store.get('toriga.recent', []);
   // ?rail=mado のように URL で指定すると、そのレールに入る。人にわたすリンクにも使うので、効くのは1回だけ
   // （つぎにはばたかせたときは、いつものように別の物語へ）。?debug のときは、確かめやすいように毎回
-  const query = new URLSearchParams(location.search);
-  S.rail = railById(query.get('rail')) || pickRail(sig, recent);
-  if (query.has('rail') && !query.has('debug')) {
-    query.delete('rail');
-    history.replaceState(history.state, '', location.pathname + (query.size ? `?${query}` : '') + location.hash);
-  }
+  S.rail = linkedRail() || pickRail(sig, recent);
+  usedLink();
   store.set('toriga.recent', [S.rail.id, ...recent.filter((id) => id !== S.rail.id)].slice(0, RAILS.length));
   S.beatIdx = -1;
   bgm.mood(bgmFor(S.rail.id, 0));
@@ -1031,6 +1036,14 @@ $('again-btn').addEventListener('click', () => {
   showTitle();
 });
 
+// キーボードでも、はじめのひと押しで残りがすぐ出る。まだ見えないボタンは押させない
+addEventListener('keydown', (e) => {
+  if (S.phase !== 'ending' || $('ending').hidden || !['Tab', 'Enter', ' '].includes(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (getComputedStyle($('again-btn')).visibility === 'visible') return;
+  e.preventDefault();
+  if (!e.repeat) $('ending').classList.add('quick');
+}, true);
+
 // だれかに教える: スマホでは端末の「共有」を開き、それ以外では、ことばとリンクを写す（こちらから送るものはない）。
 // 結末の中身は書かない。わたすのは、物語の名前と、入口のリンクだけ
 const tellBtn = $('tell-btn'), TELL = tellBtn.textContent;
@@ -1052,7 +1065,8 @@ tellBtn.addEventListener('click', async () => {
     try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const ok = await copyText(`${text}\n${url}`);
-  tellBtn.textContent = ok ? 'リンクを、写しました' : '写せませんでした';
+  // どれも8字なので、となりのボタンは動かない
+  tellBtn.textContent = ok ? 'リンクを、写した' : '写せませんでした';
   clearTimeout(tellTimer);
   tellTimer = setTimeout(() => { tellBtn.textContent = TELL; }, 2600);
 });
