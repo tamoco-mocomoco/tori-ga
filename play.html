@@ -26,7 +26,7 @@
   <!-- 字の指定は、届くのを待たずに描きはじめる（回線がおそいと、ここで何秒も白いままになる）。届くまでは、手もとの明朝で読める -->
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body class="boot">
   <main id="stage" aria-label="鳥のいる画面。鳥にふれて指をすべらせると、はばたいて飛びます">
@@ -186,6 +186,7 @@
       <p class="you"><img src="img/logo-mark.svg" alt="tori-ga" width="120" height="44"><span><i class="nb">鳥は、何も知らない。</i><i class="nb">その鳥は、あなただ。</i></span></p>
       <div class="actions">
         <button id="again-btn" class="primary" type="button">もういちど、飛ばす</button>
+        <button id="tell-btn" class="ghost" type="button" aria-live="polite">だれかに、教える</button>
       </div>
       </div>
     </div>
@@ -210,6 +211,6 @@
     })();
   </script>
   <script nomodule>window.__bootNote('old');</script>
-  <script type="module" src="js/main.js?v=43" onerror="__bootNote('fail')"></script>
+  <script type="module" src="js/main.js?v=44" onerror="__bootNote('fail')"></script>
 </body>
 </html>

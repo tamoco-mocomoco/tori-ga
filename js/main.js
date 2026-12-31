@@ -717,8 +717,14 @@ async function startRail(sig) {
   resumeBtn.hidden = true;
   if (brain.status.state === 'loading') showToast('AIはまだ準備中です。この物語は、用意された語りではじめます。');
   const recent = store.get('toriga.recent', []);
-  // ?rail=mado のように URL で指定すると、そのレールに入る（確認用）
-  S.rail = railById(new URLSearchParams(location.search).get('rail')) || pickRail(sig, recent);
+  // ?rail=mado のように URL で指定すると、そのレールに入る。人にわたすリンクにも使うので、効くのは1回だけ
+  // （つぎにはばたかせたときは、いつものように別の物語へ）。?debug のときは、確かめやすいように毎回
+  const query = new URLSearchParams(location.search);
+  S.rail = railById(query.get('rail')) || pickRail(sig, recent);
+  if (query.has('rail') && !query.has('debug')) {
+    query.delete('rail');
+    history.replaceState(history.state, '', location.pathname + (query.size ? `?${query}` : '') + location.hash);
+  }
   store.set('toriga.recent', [S.rail.id, ...recent.filter((id) => id !== S.rail.id)].slice(0, RAILS.length));
   S.beatIdx = -1;
   bgm.mood(bgmFor(S.rail.id, 0));
@@ -1023,6 +1029,32 @@ $('ending').addEventListener('click', (e) => { if (!e.target.closest('button')) 
 $('again-btn').addEventListener('click', () => {
   $('ending').hidden = true;
   showTitle();
+});
+
+// だれかに教える: スマホでは端末の「共有」を開き、それ以外では、ことばとリンクを写す（こちらから送るものはない）。
+// 結末の中身は書かない。わたすのは、物語の名前と、入口のリンクだけ
+const tellBtn = $('tell-btn'), TELL = tellBtn.textContent;
+let tellTimer = 0;
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 下の、古いやりかたで */ }
+  const box = document.createElement('textarea');
+  box.value = text; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+  $('ending').append(box); box.select(); // カードの外は inert なので、中に置く
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { /* 写せない */ }
+  box.remove(); tellBtn.focus({ preventScroll: true });
+  return ok;
+}
+tellBtn.addEventListener('click', async () => {
+  const url = new URL('./', document.querySelector('link[rel="canonical"]').href).href;
+  const text = `「${S.rail.name}」\n${$('ending-count').textContent}が、飛びました。\n鳥は、何も知らない。\n\ntori-ga`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const ok = await copyText(`${text}\n${url}`);
+  tellBtn.textContent = ok ? 'リンクを、写しました' : '写せませんでした';
+  clearTimeout(tellTimer);
+  tellTimer = setTimeout(() => { tellBtn.textContent = TELL; }, 2600);
 });
 
 // ---------- 指の動き ----------

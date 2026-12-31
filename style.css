@@ -648,6 +648,21 @@ body.low .ending-card .actions { margin-top: 8px; }
 .you img { display: block; margin: 0 auto; width: 120px; height: auto; }
 .you span { display: block; margin-top: 10px; text-wrap: balance; font-size: .8125rem; letter-spacing: .22em; text-indent: .22em; color: var(--ink-soft); }
 .ending-card .actions { justify-content: center; margin-top: 26px; opacity: 0; animation: chain 1.2s ease forwards; animation-delay: calc(var(--n, 6) * .36s + 4s); }
+#tell-btn { min-width: 12em; } /* 「写しました」に変わっても、となりが動かないように */
+/* 低い画面: ボタンがふたつでも、スクロールなしでおさめる */
+@media (max-height: 600px) and (orientation: portrait) {
+  .ending-card { padding: 0; }
+  .ending-card .you { margin-top: 16px; }
+  .ending-card .actions { margin-top: 12px; row-gap: 0; }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .overlay.ending { padding-top: 10px; padding-bottom: 12px; }
+  body.low .ending-card { padding: 0; }
+  body.low .deed { line-height: 1.8; }
+  body.low .you { margin-top: 8px; }
+  body.low .you span { margin-top: 6px; }
+  body.low .ending-card .actions { margin-top: 2px; row-gap: 0; }
+}
 /* ふれると、残りがすぐ出る */
 .ending.quick #chain li, .ending.quick .deed, .ending.quick .you, .ending.quick .ending-card .actions { animation-delay: 0s !important; animation-duration: .35s !important; }
 .ending.quick #chain-path path { animation-delay: 0s !important; animation-duration: .5s !important; }
@@ -686,6 +701,7 @@ body.big #chain li > span { font-size: calc(.75rem * var(--k)); }
 body.big .deed { font-size: calc(1.1875rem * var(--k)); }
 body.big .you img { width: calc(120px * var(--k)); }
 body.big .ending-card .primary { font-size: calc(1rem * var(--k)); }
+body.big .ending-card .ghost { font-size: calc(.9375rem * var(--k)); }
 
 /* ---------- せまい画面 ---------- */
 /* 小さいスマホでは、右上を「語り」「音」「？」に */
